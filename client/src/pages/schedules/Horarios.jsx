@@ -113,12 +113,19 @@ export default function Horarios() {
           onClick={() => setReporteAbierto(true)}><FileDown size={17} /> Exportar horario</button>
         <button className="boton boton--secundario" type="button" disabled={ocupado || !datos}
           onClick={() => { consulta.limpiarError(); setAccion({ tipo: 'area' }); }}><FolderPlus size={17} /> Nueva área</button></>} />
-    <div className="panel barra-mensual"><div className="barra-mensual__periodo"><span className="barra-mensual__icono"><CalendarDays size={23} /></span>
-      <div><small>Planificación mensual</small><h2>{nombreMes(periodo)}</h2></div>
-      <button className="boton-icono" type="button" disabled={ocupado} aria-label="Mes anterior" onClick={() => cambiarMes(desplazarMes(periodo, -1))}><ChevronLeft size={18} /></button>
-      <label><span className="solo-lectores">Mes que deseas organizar</span><input type="month" min="0001-01" max="9999-12" value={periodo} disabled={ocupado}
-        onChange={(evento) => cambiarMes(evento.target.value)} /></label>
-      <button className="boton-icono" type="button" disabled={ocupado} aria-label="Mes siguiente" onClick={() => cambiarMes(desplazarMes(periodo, 1))}><ChevronRight size={18} /></button>
+    <div className="panel barra-mensual"><div className="barra-mensual__periodo">
+      <div className="barra-mensual__titulo">
+        <span className="barra-mensual__icono" aria-hidden="true"><CalendarDays size={23} /></span>
+        <div><small>Planificación mensual</small><h2>{nombreMes(periodo)}</h2></div>
+      </div>
+      <div className="barra-mensual__navegacion" role="group" aria-label="Cambiar mes de planificación">
+        <button className="boton-icono" type="button" disabled={ocupado || desplazarMes(periodo, -1) === periodo}
+          aria-label="Mes anterior" onClick={() => cambiarMes(desplazarMes(periodo, -1))}><ChevronLeft size={18} aria-hidden="true" /></button>
+        <label><span className="solo-lectores">Mes que deseas organizar</span><input type="month" min="0001-01" max="9999-12"
+          value={periodo} disabled={ocupado} onChange={(evento) => cambiarMes(evento.target.value)} /></label>
+        <button className="boton-icono" type="button" disabled={ocupado || desplazarMes(periodo, 1) === periodo}
+          aria-label="Mes siguiente" onClick={() => cambiarMes(desplazarMes(periodo, 1))}><ChevronRight size={18} aria-hidden="true" /></button>
+      </div>
     </div><button className="boton boton--fantasma" type="button" disabled={ocupado} onClick={consulta.recargar}><RefreshCw size={15} /> Actualizar</button></div>
     {datos && <ControlAprobacionMensual plan={plan} area={area} datos={datos} consulta={consulta} />}
     {cargando && <p className="planificador-aviso" role="status">Cargando el mes y sus consultorios…</p>}

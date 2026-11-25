@@ -24,6 +24,7 @@ export default function CalendarioMensual({ periodo, consultorio, area, nombreAr
         : !editable ? 'La unidad o su plan mensual no admite cambios en esta vista.'
         : seleccionado ? 'Profesional seleccionado. Pulsa «Asignar» en un día o arrástralo hasta allí.'
           : 'Arrastra un profesional a un día. También puedes pulsar «Asignar» para elegirlo.'}</p>
+      <p className="calendario-mensual__guia-desplazamiento">Desliza el calendario para ver todos los días de la semana.</p>
       <div className="calendario-mensual__desplazamiento"><div className="calendario-mensual__rejilla">
         {DIAS_SEMANA.map((dia) => <div className="calendario-mensual__dia-semana" key={dia}><abbr title={dia}>{dia.slice(0, 3)}</abbr></div>)}
         {celdasDelMes(periodo).map((fecha, indice) => {
