@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import VentanaPlanificador from '../schedules/VentanaPlanificador';
+import VentanaModal from '../../components/VentanaModal';
 import { gestionarAccesoDoctor } from '../../services/doctores';
 import { LIMITES_ACCESO } from '../../utils/validacionesCatalogos';
 
@@ -58,7 +58,7 @@ export default function DialogoAccesoDoctor({ profesional, cerrar }) {
     }
   };
 
-  return <VentanaPlanificador titulo="Acceso del doctor" descripcion={profesional.nombres + ' ' + profesional.apellidos}
+  return <VentanaModal titulo="Acceso del doctor" descripcion={profesional.nombres + ' ' + profesional.apellidos}
     ocupado={ocupado} cerrar={cerrar}>
     <form className="formulario-planificador" onSubmit={(evento) => guardar(evento, tieneCuenta ? undefined : true)}>
       <p>Esta cuenta permite consultar los turnos propios. Para crearlos o cambiarlos, habilita también la autoprogramación médica en Configuraciones.</p>
@@ -87,5 +87,5 @@ export default function DialogoAccesoDoctor({ profesional, cerrar }) {
           disabled={ocupado || (correo.trim().toLowerCase() === acceso.correo.toLowerCase() && !contrasena)}>Guardar credenciales</button>}
       </div>
     </form>
-  </VentanaPlanificador>;
+  </VentanaModal>;
 }

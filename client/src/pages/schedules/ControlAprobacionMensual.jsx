@@ -1,21 +1,38 @@
 import { useCallback, useState } from 'react';
-import VentanaPlanificador from './VentanaPlanificador';
+import TablaAdaptable from '../../components/TablaAdaptable';
+import VentanaModal from '../../components/VentanaModal';
 import { cambiarAprobacionMensual, obtenerHistorialMensual } from '../../services/aprobacionMensual';
 import { useConsultaAtencion } from '../../hooks/useAtencion';
+import { mostrarFecha } from '../../utils/validacionesProgramacion';
+
+const columnasAprobacion = [
+  { titulo: 'Fecha', mostrar: (turno) => mostrarFecha(turno.fecha) },
+  { titulo: 'Profesional', mostrar: (turno) => turno.profesional },
+  { titulo: 'Consultorio', mostrar: (turno) => turno.consultorio },
+  { titulo: 'Horas', mostrar: (turno) => turno.horaInicio + ' a ' + turno.horaFin },
+];
 
 function HistorialMensual({ plan, cerrar }) {
   const consulta = useConsultaAtencion(useCallback((opciones) => obtenerHistorialMensual(plan.id, opciones), [plan.id]));
-  const mostrar = (valor) => new Intl.DateTimeFormat('es-PE', { timeZone: plan.zonaHoraria, dateStyle: 'short', timeStyle: 'short' }).format(new Date(valor));
-  return <VentanaPlanificador titulo="Versiones aprobadas anteriores" descripcion="Las copias conservan los turnos tal como estaban antes de reabrir el mes." cerrar={cerrar}>
-    {consulta.cargando && <p role="status">Cargando versiones…</p>}
-    {consulta.error && <div role="alert"><p>{consulta.error}</p><button className="boton boton--secundario" onClick={consulta.recargar}>Reintentar</button></div>}
-    {consulta.datos && (consulta.datos.length ? consulta.datos.map((version) => <details className="atencion-version" key={version.version}>
-      <summary>Versión {version.version} · Archivada {mostrar(version.archivadoEn)} · {version.contenido.turnos.length} turnos</summary>
-      <div className="tabla-responsive"><table><thead><tr><th>Inicio</th><th>Fin</th><th>Etiqueta</th><th>Estado</th></tr></thead>
-        <tbody>{version.contenido.turnos.map((turno) => <tr key={turno.id_shift}><td>{mostrar(turno.start_at_shift)}</td><td>{mostrar(turno.end_at_shift)}</td>
-          <td>{turno.nombre_etiqueta || '—'}</td><td>{turno.status_shift === 'approved' ? 'Aprobado' : 'Cancelado'}</td></tr>)}</tbody></table></div>
-    </details>) : <p>El mes aún no tiene versiones archivadas por reapertura.</p>)}
-  </VentanaPlanificador>;
+  const formato = new Intl.DateTimeFormat('es-PE', { timeZone: plan.zonaHoraria, dateStyle: 'short', timeStyle: 'short' });
+  const mostrar = (valor) => formato.format(new Date(valor));
+  const columnas = [
+    { titulo: 'Inicio', mostrar: (turno) => mostrar(turno.start_at_shift) },
+    { titulo: 'Fin', mostrar: (turno) => mostrar(turno.end_at_shift) },
+    { titulo: 'Etiqueta', mostrar: (turno) => turno.nombre_etiqueta || '—' },
+    { titulo: 'Estado', mostrar: (turno) => turno.status_shift === 'approved' ? 'Aprobado' : 'Cancelado' },
+  ];
+  return <VentanaModal titulo="Versiones aprobadas anteriores" descripcion="Las copias conservan los turnos tal como estaban antes de reabrir el mes." cerrar={cerrar}>
+    <div className="formulario-planificador">
+      {consulta.cargando && <p role="status">Cargando versiones…</p>}
+      {consulta.error && <div role="alert"><p>{consulta.error}</p><button className="boton boton--secundario" type="button" onClick={consulta.recargar}>Reintentar</button></div>}
+      {consulta.datos && (consulta.datos.length ? consulta.datos.map((version) => <details className="atencion-version" key={version.version}>
+        <summary>Versión {version.version} · Archivada {mostrar(version.archivadoEn)} · {version.contenido.turnos.length} turnos</summary>
+        <TablaAdaptable etiqueta={`Turnos de la versión ${version.version}`} columnas={columnas}
+          filas={version.contenido.turnos.map((turno) => ({ ...turno, id: turno.id_shift }))} />
+      </details>) : <p>El mes aún no tiene versiones archivadas por reapertura.</p>)}
+    </div>
+  </VentanaModal>;
 }
 
 export default function ControlAprobacionMensual({ plan, area, datos, consulta }) {
@@ -33,18 +50,25 @@ export default function ControlAprobacionMensual({ plan, area, datos, consulta }
     <div className="panel atencion-aprobacion"><div><strong>{area.nombre} · Versión {plan.version} · {plan.estado}</strong>
       <p>La aprobación abarca los consultorios de esta unidad durante el mes.</p></div>
       <div className="atencion-acciones"><button className="boton boton--secundario" disabled={consulta.cargando || consulta.guardando} onClick={() => cambiarHistorial(true)}>Ver versiones</button>
-        {['Borrador', 'Aprobado'].includes(plan.estado) && <button className="boton boton--primario" disabled={consulta.cargando || consulta.guardando || (!reabrir && !turnos.length)}
+        {['Borrador', 'Aprobado'].includes(plan.estado) && <button className={`boton ${reabrir ? 'boton--secundario' : 'boton--primario'}`} disabled={consulta.cargando || consulta.guardando || (!reabrir && !turnos.length)}
           onClick={() => { consulta.limpiarError(); cambiarConfirmar(true); }}>{reabrir ? 'Reabrir mes' : 'Aprobar mes'}</button>}</div>
     </div>
-    {confirmar && <VentanaPlanificador titulo={reabrir ? 'Reabrir mes aprobado' : 'Aprobar programación mensual'} descripcion={`${area.nombre} · ${plan.periodo} · ${turnos.length} turnos`} ocupado={consulta.guardando} cerrar={() => cambiarConfirmar(false)}>
-      <p>{reabrir ? 'Se archivará la versión aprobada. Los turnos y sus citas conservarán su identidad. No se podrán agendar nuevas citas hasta volver a aprobar el mes; cualquier cambio que afecte una cita deberá resolverse antes.'
-        : 'Se comprobarán los cruces, los recursos, los permisos del personal y los límites institucionales de todos los turnos del área.'}</p>
-      <div className="tabla-responsive"><table><thead><tr><th>Fecha</th><th>Profesional</th><th>Consultorio</th><th>Horas</th></tr></thead><tbody>
-        {turnos.map((turno) => <tr key={turno.id}><td>{turno.fecha}</td><td>{turno.profesional}</td><td>{turno.consultorio}</td><td>{turno.horaInicio} a {turno.horaFin}</td></tr>)}</tbody></table></div>
-      {consulta.error && <p className="atencion-error" role="alert">{consulta.error}</p>}
-      <div className="ventana-planificador__acciones"><button className="boton boton--secundario" disabled={consulta.guardando} onClick={() => cambiarConfirmar(false)}>Volver</button>
-        <button className="boton boton--primario" disabled={consulta.guardando || consulta.cargando} onClick={ejecutar}>{consulta.guardando ? 'Guardando…' : reabrir ? 'Confirmar reapertura' : 'Confirmar aprobación'}</button></div>
-    </VentanaPlanificador>}
+    {confirmar && <VentanaModal titulo={reabrir ? 'Reabrir mes aprobado' : 'Aprobar programación mensual'}
+      descripcion={`${area.nombre} · ${plan.periodo} · ${turnos.length} turnos`} ocupado={consulta.guardando}
+      cerrar={() => cambiarConfirmar(false)} pie={<>
+        <button className="boton boton--secundario" type="button" disabled={consulta.guardando} onClick={() => cambiarConfirmar(false)}>Volver</button>
+        <button className={`boton ${reabrir ? 'boton--peligro' : 'boton--primario'}`} type="button"
+          disabled={consulta.guardando || consulta.cargando} onClick={ejecutar}>
+          {consulta.guardando ? 'Guardando…' : reabrir ? 'Confirmar reapertura' : 'Confirmar aprobación'}
+        </button>
+      </>}>
+      <div className="formulario-planificador">
+        {consulta.error && <p className="atencion-error" role="alert">{consulta.error}</p>}
+        <p>{reabrir ? 'Se archivará la versión aprobada. Los turnos y sus citas conservarán su identidad. No se podrán agendar nuevas citas hasta volver a aprobar el mes; cualquier cambio que afecte una cita deberá resolverse antes.'
+          : 'Se comprobarán los cruces, los recursos, los permisos del personal y los límites institucionales de todos los turnos del área.'}</p>
+        {turnos.length > 0 && <TablaAdaptable etiqueta="Turnos del área" columnas={columnasAprobacion} filas={turnos} />}
+      </div>
+    </VentanaModal>}
     {historial && <HistorialMensual plan={plan} cerrar={() => cambiarHistorial(false)} />}
   </>;
 }

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { MoveRight, Trash2 } from 'lucide-react';
 import { Link, useOutletContext } from 'react-router-dom';
-import VentanaPlanificador from './VentanaPlanificador';
+import VentanaModal from '../../components/VentanaModal';
 import { diasDelMes, elegirEtiqueta, especialidadesCompatibles, etiquetasDelArea, etiquetasDisponibles, nombreMes, nombreUnidad,
   profesionalAdmitido, turnoInicial } from '../../utils/calendarioMensual';
 import { duracionTurno, validarTurno } from '../../utils/validacionesProgramacion';
@@ -66,7 +66,22 @@ export default function DialogoTurnoMensual({ editor, datos, periodo, hoy, ocupa
     if (!Object.keys(validaciones).length) guardar(formulario);
   };
   const duracion = duracionTurno(formulario);
-  return <VentanaPlanificador titulo={moviendo ? 'Mover turno a otra área'
+  if (confirmaEliminar) {
+    const conservar = () => setConfirmaEliminar(false);
+    return <VentanaModal key="eliminar" titulo="Eliminar turno"
+      descripcion={`Se quitará el turno de ${editor.turno.profesional} del borrador mensual.`} ocupado={ocupado} cerrar={conservar}
+      pie={<>
+        <button className="boton boton--fantasma" type="button" disabled={ocupado} onClick={conservar}>Conservar turno</button>
+        <button className="boton boton--peligro" type="button" disabled={ocupado || desactualizado || !editable} onClick={eliminar}>
+          {ocupado ? 'Eliminando…' : 'Confirmar eliminación'}
+        </button>
+      </>}>
+      {(error || desactualizado) && <div className="formulario-planificador">
+        <p className="planificador-error" role="alert">{error || 'El turno cambió. Vuelve al formulario para revisar la versión actual.'}</p>
+      </div>}
+    </VentanaModal>;
+  }
+  return <VentanaModal titulo={moviendo ? 'Mover turno a otra área'
     : datos.permisos.esAdministrador ? (editor.turno ? 'Revisar turno mensual' : 'Asignar profesional') : (editor.turno ? 'Revisar mi turno' : 'Crear mi turno')}
     descripcion={`${nombreMes(periodo)} · Revisa el lugar y las horas antes de guardar.`} ocupado={ocupado} cerrar={cerrar}>
     <form onSubmit={enviar} className="formulario-planificador">
@@ -122,11 +137,8 @@ export default function DialogoTurnoMensual({ editor, datos, periodo, hoy, ocupa
       {reservasDelDia(datos.ocupaciones, formulario.idConsultorio, formulario.fecha, datos.zonaHoraria, [editor.turno?.id]).length > 0 && <p className="planificador-ayuda">Horas ya ocupadas: {reservasDelDia(datos.ocupaciones, formulario.idConsultorio, formulario.fecha, datos.zonaHoraria, [editor.turno?.id]).map((reserva) => reserva.horaInicio + ' a ' + reserva.horaFin).join(', ')}.</p>}
       <p className="planificador-ayuda">{duracion > 0 ? `${(duracion / 60).toLocaleString('es-PE')} ${duracion === 60 ? 'hora' : 'horas'}. ` : ''}El sistema comprueba cruces y los límites institucionales de {(datos.politica.minutosDiarios / 60).toLocaleString('es-PE')} h al día y {(datos.politica.minutosSemanales / 60).toLocaleString('es-PE')} h por semana.</p>
       {buscarFeriado(datos.feriados, formulario.fecha) && <p className="planificador-ayuda">Feriado no laborable: se acreditan {datos.feriados.minutosPorFeriado / 60} h institucionales al profesional, reemplazando las horas de sus turnos de ese día.</p>}
-      {confirmaEliminar && <div className="planificador-error"><p>¿Eliminar este turno del borrador mensual?</p>
-        <button className="boton boton--peligro" type="button" disabled={ocupado || desactualizado} onClick={eliminar}>Confirmar eliminación</button>
-        <button className="boton boton--fantasma" type="button" disabled={ocupado} onClick={() => setConfirmaEliminar(false)}>Conservar turno</button></div>}
       <div className="ventana-planificador__acciones">
-        {editor.turno && editable && !confirmaEliminar && <button className="boton boton--fantasma" type="button" disabled={ocupado || desactualizado}
+        {editor.turno && editable && <button className="boton boton--fantasma accion-eliminar-turno" type="button" disabled={ocupado || desactualizado}
           onClick={() => setConfirmaEliminar(true)}><Trash2 size={16} /> Eliminar</button>}
         <button className="boton boton--fantasma" type="button" disabled={ocupado} onClick={cerrar}>{editable ? 'Cancelar' : 'Cerrar'}</button>
         {editable && <button className="boton boton--primario" type="submit" disabled={ocupado || desactualizado || consultorioOcupado(formulario, datos.ocupaciones, datos.zonaHoraria, editor.turno?.id)}>
@@ -134,5 +146,5 @@ export default function DialogoTurnoMensual({ editor, datos, periodo, hoy, ocupa
         </button>}
       </div>
     </form>
-  </VentanaPlanificador>;
+  </VentanaModal>;
 }

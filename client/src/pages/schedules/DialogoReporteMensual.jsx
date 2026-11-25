@@ -1,8 +1,8 @@
-import { useMemo, useRef, useState } from 'react';
+import { useId, useMemo, useRef, useState } from 'react';
 import { FileDown, FileSpreadsheet, FileText, FolderOpen } from 'lucide-react';
 import { construirReporteMensual, duracionReporte, nombreArchivoReporte } from '../../utils/reportesMensuales';
 import { guardarArchivoReporte, permiteElegirArchivo } from '../../services/archivoReporte';
-import VentanaPlanificador from './VentanaPlanificador';
+import VentanaModal from '../../components/VentanaModal';
 
 export default function DialogoReporteMensual({ datos, periodo, idConsultorio, idProfesional, institucion, cerrar }) {
   const [alcance, setAlcance] = useState(idProfesional ? 'profesional' : idConsultorio ? 'consultorio' : 'mes');
@@ -14,6 +14,7 @@ export default function DialogoReporteMensual({ datos, periodo, idConsultorio, i
   const [usarDescarga, setUsarDescarga] = useState(false);
   const bloqueo = useRef(false);
   const selectorDisponible = permiteElegirArchivo();
+  const identificadorFormulario = useId();
   const consulta = useMemo(() => {
     try { return { reporte: construirReporteMensual(datos, { periodo, alcance, idConsultorio,
       idProfesional: profesional, institucion }), error: '' }; }
@@ -37,10 +38,16 @@ export default function DialogoReporteMensual({ datos, periodo, idConsultorio, i
     finally { bloqueo.current = false; setGuardando(false); }
   };
 
-  return <VentanaPlanificador titulo="Exportar horario mensual"
+  return <VentanaModal titulo="Exportar horario mensual"
     descripcion="Comparte el calendario o prepara la ficha individual de un profesional para imprimirla."
-    ocupado={guardando} cerrar={cerrar}>
-    <form className="formulario-planificador reporte-mensual" onSubmit={exportar}>
+    ocupado={guardando} cerrar={cerrar} pie={<>
+      <button className="boton boton--fantasma" type="button" disabled={guardando} onClick={cerrar}>Cerrar</button>
+      <button className="boton boton--primario" type="submit" form={identificadorFormulario} disabled={guardando || !reporte}>
+        <FileDown size={17} aria-hidden="true" />{guardando ? 'Exportando…' : selectorDisponible && !usarDescarga
+          ? `Guardar ${formato === 'pdf' ? 'PDF' : 'Excel'}…` : `Descargar ${formato === 'pdf' ? 'PDF' : 'Excel'}`}
+      </button>
+    </>}>
+    <form id={identificadorFormulario} className="formulario-planificador reporte-mensual" onSubmit={exportar}>
       <fieldset className="formulario-planificador__campos" disabled={guardando}>
         <label className="campo-planificador"><span>Qué deseas exportar</span>
           <select value={alcance} onChange={(evento) => cambiar(setAlcance, evento.target.value)}>
@@ -92,10 +99,6 @@ export default function DialogoReporteMensual({ datos, periodo, idConsultorio, i
       {mensaje && <p className="planificador-exito" role="status">{mensaje}</p>}
       {guardando && <p className="planificador-ayuda" role="status">{selectorDisponible && !usarDescarga
         ? 'Elige dónde guardar y espera a que termine la exportación…' : 'Preparando el archivo para descargar…'}</p>}
-      <div className="ventana-planificador__acciones"><button className="boton boton--fantasma" type="button" disabled={guardando} onClick={cerrar}>Cerrar</button>
-        <button className="boton boton--primario" type="submit" disabled={guardando || !reporte}>
-          <FileDown size={17} aria-hidden="true" />{guardando ? 'Exportando…' : selectorDisponible && !usarDescarga
-            ? `Guardar ${formato === 'pdf' ? 'PDF' : 'Excel'} como…` : `Descargar ${formato === 'pdf' ? 'PDF' : 'Excel'}`}</button></div>
     </form>
-  </VentanaPlanificador>;
+  </VentanaModal>;
 }

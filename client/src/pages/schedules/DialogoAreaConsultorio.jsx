@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import VentanaPlanificador from './VentanaPlanificador';
+import VentanaModal from '../../components/VentanaModal';
 import SelectorEtiquetas from '../../components/SelectorEtiquetas';
 import { etiquetasDelArea, nombreUnidad } from '../../utils/calendarioMensual';
 
@@ -39,7 +39,7 @@ export default function DialogoAreaConsultorio({ accion, datos, ocupado: ocupado
     if (!ocupado && !desactualizado) guardar(formulario);
   };
 
-  return <VentanaPlanificador titulo={titulo} descripcion={editar ? actual?.nombre : padre?.nombre}
+  return <VentanaModal titulo={titulo} descripcion={editar ? actual?.nombre : padre?.nombre}
     ocupado={ocupado} cerrar={cerrar}>
     <form onSubmit={enviar} className="formulario-planificador">
       {error && <div className="planificador-error" role="alert"><p>{error}</p>
@@ -99,5 +99,5 @@ export default function DialogoAreaConsultorio({ accion, datos, ocupado: ocupado
         </button>
       </div>
     </form>
-  </VentanaPlanificador>;
+  </VentanaModal>;
 }

@@ -59,7 +59,8 @@ function Consultorios() {
           reintentar={listado.reintentar} />
         {listado.seleccionado && <ConfirmacionEliminar
           descripcion={`el consultorio ${listado.seleccionado.codigo}: ${listado.seleccionado.nombre}`}
-          eliminando={listado.eliminando} confirmar={listado.confirmarEliminacion} cancelar={listado.cancelarEliminacion} />}
+          error={listado.errorEliminacion} eliminando={listado.eliminando}
+          confirmar={listado.confirmarEliminacion} cancelar={listado.cancelarEliminacion} />}
         {!listado.cargando && !listado.error && (consultoriosFiltrados.length ? (
           <VistaConsultorios consultorios={consultoriosFiltrados} seleccionar={listado.seleccionar} eliminando={listado.eliminando} />
         ) : (

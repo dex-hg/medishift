@@ -3,7 +3,7 @@ import { FileDown, FileSpreadsheet, FileText } from 'lucide-react';
 import { guardarArchivoReporte, permiteElegirArchivo } from '../../services/archivoReporte';
 import { construirReporteCitas, filtrosReporteCitas, nombreArchivoCitas, opcionesReporteCitas,
   prepararCitasDelMes } from '../../utils/reportesCitas';
-import VentanaPlanificador from '../schedules/VentanaPlanificador';
+import VentanaModal from '../../components/VentanaModal';
 
 export default function DialogoReporteCitas({ datos, institucion, idProfesional, cerrar }) {
   const identificador = useId();
@@ -47,8 +47,14 @@ export default function DialogoReporteCitas({ datos, institucion, idProfesional,
     }
   };
 
-  return <VentanaPlanificador titulo="Exportar citas" descripcion={reporte.mes} ocupado={guardando} cerrar={cerrar}>
-    <form className="formulario-planificador reporte-mensual" onSubmit={exportar}>
+  return <VentanaModal titulo="Exportar citas" descripcion={reporte.mes} ocupado={guardando} cerrar={cerrar} pie={<>
+    <button className="boton boton--fantasma" type="button" disabled={guardando} onClick={cerrar}>Cerrar</button>
+    <button className="boton boton--primario" type="submit" form={identificador} disabled={guardando || !reporte.citas.length}>
+      <FileDown size={17} aria-hidden="true" />
+      {guardando ? 'Exportando…' : guardarComo ? 'Guardar ' + etiquetaFormato + '…' : 'Descargar ' + etiquetaFormato}
+    </button>
+  </>}>
+    <form id={identificador} className="formulario-planificador reporte-mensual" onSubmit={exportar}>
       <fieldset className="formulario-planificador__campos" disabled={guardando}>
         {filtrosReporteCitas.map(({ clave, etiqueta, general }) => <label className="campo-planificador" key={clave}>
           <span id={identificador + '-' + clave}>{etiqueta}</span>
@@ -78,13 +84,6 @@ export default function DialogoReporteCitas({ datos, institucion, idProfesional,
       </label>}
       {error && <p className="planificador-error" role="alert">{error}</p>}
       {mensaje && <p className="planificador-exito" role="status">{mensaje}</p>}
-      <div className="ventana-planificador__acciones">
-        <button className="boton boton--fantasma" type="button" disabled={guardando} onClick={cerrar}>Cerrar</button>
-        <button className="boton boton--primario" type="submit" disabled={guardando || !reporte.citas.length}>
-          <FileDown size={17} aria-hidden="true" />
-          {guardando ? 'Exportando…' : guardarComo ? 'Guardar ' + etiquetaFormato + ' como…' : 'Descargar ' + etiquetaFormato}
-        </button>
-      </div>
     </form>
-  </VentanaPlanificador>;
+  </VentanaModal>;
 }

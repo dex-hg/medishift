@@ -19,6 +19,7 @@ export function useListadoCatalogo(obtener, eliminar) {
   const [registros, setRegistros] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
+  const [errorEliminacion, cambiarErrorEliminacion] = useState('');
   const [mensaje, setMensaje] = useState(ubicacion.state?.mensaje || '');
   const [seleccionado, setSeleccionado] = useState(null);
   const [eliminando, setEliminando] = useState(false);
@@ -52,7 +53,7 @@ export function useListadoCatalogo(obtener, eliminar) {
     const controlador = new AbortController();
     controladorEliminacion.current = controlador;
     setEliminando(true);
-    setError('');
+    cambiarErrorEliminacion('');
     setMensaje('');
     try {
       await eliminar(seleccionado.id, { senal: controlador.signal });
@@ -61,7 +62,7 @@ export function useListadoCatalogo(obtener, eliminar) {
       setSeleccionado(null);
       setMensaje('El registro se eliminó correctamente.');
     } catch (fallo) {
-      if (vigente.current && !manejarSesion(fallo)) setError(fallo.message);
+      if (vigente.current && !manejarSesion(fallo)) cambiarErrorEliminacion(fallo.message);
     } finally {
       bloqueo.current = false;
       if (vigente.current) setEliminando(false);
@@ -69,8 +70,8 @@ export function useListadoCatalogo(obtener, eliminar) {
   };
 
   return {
-    registros, cargando, error, mensaje, seleccionado, eliminando,
-    seleccionar: (registro) => { if (!bloqueo.current) { setSeleccionado(registro); setError(''); setMensaje(''); } },
+    registros, cargando, error, errorEliminacion, mensaje, seleccionado, eliminando,
+    seleccionar: (registro) => { if (!bloqueo.current) { setSeleccionado(registro); cambiarErrorEliminacion(''); setMensaje(''); } },
     cancelarEliminacion: () => { if (!bloqueo.current) setSeleccionado(null); },
     confirmarEliminacion,
     reintentar: () => { if (!bloqueo.current) { setSeleccionado(null); setIntento((valor) => valor + 1); } },
