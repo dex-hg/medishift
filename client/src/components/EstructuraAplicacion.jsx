@@ -1,54 +1,37 @@
-import { useEffect, useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Suspense, useEffect, useState } from 'react';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
-  Building2,
-  CalendarDays,
   ChevronLeft,
-  LayoutDashboard,
   LogOut,
   Menu,
   Sparkles,
   Stethoscope,
-  Tags,
-  UsersRound,
-  UserRoundX,
   X,
 } from 'lucide-react';
 import { cerrarSesion, obtenerSesion } from '../services/sesion';
+import GuiaInicio from './GuiaInicio';
+import LimiteCargaVista from './LimiteCargaVista';
 import MenuUsuario from './MenuUsuario';
-import { rutaPermitida } from '../utils/autoprogramacion';
+import { navegacionPara } from './navegacionOperativa';
 import useConfiguracionCuenta from '../hooks/useConfiguracionCuenta';
+import useMenuOperativo from '../hooks/useMenuOperativo';
+import useTutorialCuenta from '../hooks/useTutorialCuenta';
 import { guardarPreferencias } from '../services/configuracion';
 
-const gruposNavegacion = [
-  {
-    titulo: 'Principal',
-    enlaces: [
-      { destino: '/panel', etiqueta: 'Inicio', icono: LayoutDashboard, fin: true },
-      { destino: '/horarios', etiqueta: 'Horarios', icono: CalendarDays },
-      { destino: '/citas', etiqueta: 'Citas', icono: CalendarDays },
-      { destino: '/pacientes', etiqueta: 'Pacientes', icono: UsersRound },
-      { destino: '/faltas', etiqueta: 'Faltas', icono: UserRoundX },
-    ],
-  },
-  {
-    titulo: 'Datos operativos',
-    enlaces: [
-      { destino: '/profesionales', etiqueta: 'Profesionales', icono: UsersRound },
-      { destino: '/etiquetas', etiqueta: 'Etiquetas', icono: Tags },
-      { destino: '/consultorios', etiqueta: 'Consultorios', icono: Building2 },
-    ],
-  },
-];
-
-function EstructuraAplicacion({ sesion }) {
+function EstructuraAplicacion({ sesion, verificando }) {
   const navegar = useNavigate();
-  const [menuAbierto, setMenuAbierto] = useState(false);
+  const { pathname } = useLocation();
+  const menu = useMenuOperativo();
+  const cerrarMenu = menu.cerrar;
+  const tutorial = useTutorialCuenta(sesion);
+  const grupos = navegacionPara(sesion);
   const [barraCompacta, setBarraCompacta] = useState(false);
   const [cerrando, setCerrando] = useState(false);
   const [errorSalida, setErrorSalida] = useState('');
   const ajustes = useConfiguracionCuenta();
   const [guardandoPreferencia, cambiarGuardandoPreferencia] = useState(false);
+
+  useEffect(cerrarMenu, [pathname, cerrarMenu]);
 
   useEffect(() => {
     if (ajustes.cuenta) setBarraCompacta(ajustes.cuenta.preferencias.barraCompacta);
@@ -68,7 +51,6 @@ function EstructuraAplicacion({ sesion }) {
     } finally { cambiarGuardandoPreferencia(false); }
   };
 
-  const cerrarMenu = () => setMenuAbierto(false);
   const cerrarAcceso = async () => {
     if (cerrando) return;
     setCerrando(true);
@@ -93,7 +75,8 @@ function EstructuraAplicacion({ sesion }) {
 
   return (
     <div className={`aplicacion ${barraCompacta ? 'aplicacion--compacta' : ''}`}>
-      <aside id="navegacion-operativa" className={`barra-lateral ${menuAbierto ? 'barra-lateral--abierta' : ''}`}>
+      <aside ref={menu.barra} id="navegacion-operativa" className={`barra-lateral ${menu.abierto ? 'barra-lateral--abierta' : ''}`}
+        role={menu.abierto ? 'dialog' : undefined} aria-modal={menu.abierto || undefined} aria-label={menu.abierto ? 'Menú operativo' : undefined}>
         <div className="marca">
           <span className="marca__simbolo" aria-hidden="true">
             <Sparkles size={20} strokeWidth={2.4} />
@@ -103,17 +86,18 @@ function EstructuraAplicacion({ sesion }) {
             <small>Gestión operativa</small>
           </span>
           <button
+            ref={menu.cerrarBoton}
             className="boton-icono marca__cerrar"
             type="button"
             aria-label="Cerrar menú"
-            onClick={cerrarMenu}
+            onClick={menu.cerrar}
           >
             <X size={20} />
           </button>
         </div>
 
         <nav className="navegacion" aria-label="Navegación principal">
-          {gruposNavegacion.map((grupo) => ({ ...grupo, enlaces: grupo.enlaces.filter((enlace) => rutaPermitida(sesion, enlace.destino)) })).filter((grupo) => grupo.enlaces.length).map((grupo) => (
+          {grupos.map((grupo) => (
             <div className="navegacion__grupo" key={grupo.titulo}>
               <p className="navegacion__titulo">{grupo.titulo}</p>
               {grupo.enlaces.map(({ destino, etiqueta, icono: Icono, fin }) => (
@@ -125,7 +109,7 @@ function EstructuraAplicacion({ sesion }) {
                   className={({ isActive }) =>
                     `navegacion__enlace ${isActive ? 'navegacion__enlace--activo' : ''}`
                   }
-                  onClick={cerrarMenu}
+                  onClick={menu.cerrar}
                 >
                   <Icono size={19} />
                   <span>{etiqueta}</span>
@@ -155,24 +139,18 @@ function EstructuraAplicacion({ sesion }) {
         </div>
       </aside>
 
-      {menuAbierto && (
-        <button
-          className="fondo-menu"
-          type="button"
-          aria-label="Cerrar menú"
-          onClick={cerrarMenu}
-        />
-      )}
+      {menu.abierto && <div className="fondo-menu" aria-hidden="true" onClick={menu.cerrar} />}
 
-      <div className="area-principal">
+      <div className="area-principal" inert={menu.abierto}>
         <header className="barra-superior">
           <button
+            ref={menu.abrirBoton}
             className="boton-icono barra-superior__menu"
             type="button"
             aria-label="Abrir menú"
             aria-controls="navegacion-operativa"
-            aria-expanded={menuAbierto}
-            onClick={() => setMenuAbierto(true)}
+            aria-expanded={menu.abierto}
+            onClick={menu.abrir}
           >
             <Menu size={21} />
           </button>
@@ -180,16 +158,31 @@ function EstructuraAplicacion({ sesion }) {
             <Stethoscope size={18} />
             <span>{ajustes.configuracion?.nombreInstitucion || sesion.nombreInstitucion}</span>
           </div>
-          <MenuUsuario sesion={sesion} cuenta={ajustes.cuenta} cerrando={cerrando} cerrarSesion={cerrarAcceso} error={errorSalida} />
+          <MenuUsuario sesion={sesion} cuenta={ajustes.cuenta} cerrando={cerrando} cerrarSesion={cerrarAcceso}
+            abrirGuia={tutorial.abrir} error={errorSalida} />
         </header>
 
         <main className="contenido-principal">
-          {ajustes.cargando ? <p role="status">Cargando tus preferencias…</p> : ajustes.error
+          {tutorial.error && <div className="cuenta-aviso">
+            <p role="status">{tutorial.error}</p>
+            <button className="boton boton--secundario" type="button" disabled={tutorial.guardando} onClick={tutorial.guardar}>
+              {tutorial.guardando ? 'Guardando…' : 'Reintentar'}
+            </button>
+          </div>}
+          {verificando || ajustes.cargando ? <p className="carga-operativa" role="status">
+            {verificando ? 'Comprobando acceso…' : 'Cargando tus preferencias…'}
+          </p> : ajustes.error
             ? <div className="cuenta-aviso cuenta-aviso--error" role="alert"><p>{ajustes.error}</p>
               <button className="boton boton--secundario" type="button" onClick={ajustes.recargarConfiguracion}>Reintentar</button></div>
-            : <Outlet context={{ sesion, ...ajustes }} />}
+            : <LimiteCargaVista key={pathname}>
+              <Suspense fallback={<p className="carga-operativa" role="status">Cargando la pestaña…</p>}>
+                <Outlet context={{ sesion, ...ajustes }} />
+              </Suspense>
+            </LimiteCargaVista>}
         </main>
       </div>
+      {tutorial.mostrar && !menu.abierto && !verificando && !ajustes.cargando && !ajustes.error
+        && <GuiaInicio grupos={grupos} administrador={sesion.esAdministrador} cerrar={tutorial.cerrar} />}
     </div>
   );
 }

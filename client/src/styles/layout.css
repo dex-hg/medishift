@@ -11,9 +11,11 @@
   z-index: 30;
   display: flex;
   flex-direction: column;
-  height: 100vh;
+  height: 100dvh;
   padding: 22px 16px 18px;
   overflow: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   background: rgb(9 23 36 / 94%);
   border-right: 1px solid var(--borde-suave);
   backdrop-filter: blur(18px);
@@ -123,6 +125,11 @@
 .barra-lateral__pie {
   display: grid;
   gap: 9px;
+  padding-top: 12px;
+}
+
+.carga-operativa {
+  color: var(--texto-secundario);
 }
 
 .boton-compactar {
