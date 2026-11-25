@@ -7,10 +7,14 @@
   margin-bottom: 18px;
 }
 .barra-mensual__periodo { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.barra-mensual__titulo, .barra-mensual__navegacion { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.barra-mensual__navegacion { max-width: 100%; }
+.barra-mensual__navegacion > .boton-icono, .barra-mensual__icono { flex-shrink: 0; }
+.barra-mensual__navegacion label { min-width: 0; }
 .barra-mensual__icono { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; color: var(--turquesa); background: rgb(45 212 191 / 9%); }
 .barra-mensual h2 { font-size: 1.1rem; margin: 3px 12px 0 0; text-transform: capitalize; }
 .barra-mensual small { font-size: .64rem; color: var(--texto-secundario); letter-spacing: .07em; text-transform: uppercase; }
-.barra-mensual input { padding: 8px; color: var(--texto); background: var(--fondo); border: 1px solid var(--borde); border-radius: 8px; max-width: 170px; }
+.barra-mensual input { width: 11rem; max-width: 100%; padding: 8px; color: var(--texto); background: var(--fondo); border: 1px solid var(--borde-control); border-radius: 8px; font-size: .82rem; }
 .planificador { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 18px; align-items: start; }
 .planificador__lateral, .planificador__principal { min-width: 0; }
 .planificador__lateral { display: grid; gap: 16px; }
@@ -71,15 +75,19 @@
 .profesional-arrastrable:disabled { opacity: .45; cursor: default; }
 .planificador-enlace { display: inline-block; color: var(--turquesa); font-size: .72rem; margin-top: 13px; }
 .banco-profesionales .planificador-enlace { align-self: flex-start; }
-.calendario-mensual { overflow: hidden; }
+.calendario-mensual { overflow: hidden; container: calendario-turnos / inline-size; }
 .calendario-mensual__titulo { display: flex; align-items: center; justify-content: space-between; gap: 15px; padding: 18px; border-bottom: 1px solid var(--borde-suave); }
 .calendario-mensual__titulo > div { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .calendario-mensual__titulo h2 { font-size: 1rem; }
 .calendario-mensual__titulo p { margin: 5px 0 0; font-size: .7rem; color: var(--texto-secundario); }
 .calendario-mensual__estado { padding: 6px 8px; border-radius: 6px; background: rgb(251 191 36 / 8%); color: var(--ambar); font-size: .62rem; white-space: nowrap; }
 .calendario-mensual__instruccion { padding: 11px 18px; margin: 0; color: #a2cfc8; background: rgb(45 212 191 / 3%); font-size: .71rem; line-height: 1.5; }
-.calendario-mensual__desplazamiento { overflow-x: auto; }
+.calendario-mensual__guia-desplazamiento { display: none; margin: 0; padding: 8px 18px; color: var(--texto-secundario); font-size: .71rem; }
+.calendario-mensual__desplazamiento { overflow-x: auto; scrollbar-color: var(--borde-control) var(--fondo); }
 .calendario-mensual__rejilla { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); min-width: 680px; }
+@container calendario-turnos (width < 680px) {
+  .calendario-mensual__guia-desplazamiento { display: block; }
+}
 .calendario-mensual__dia-semana { text-align: center; padding: 12px 2px; color: var(--texto-tenue); font-size: .67rem; font-weight: 700; border-bottom: 1px solid var(--borde); text-transform: uppercase; }
 .calendario-mensual__dia-semana abbr { text-decoration: none; }
 .calendario-mensual__dia, .calendario-mensual__fuera { min-height: 135px; padding: 8px; border-bottom: 1px solid var(--borde-suave); border-right: 1px solid var(--borde-suave); }
@@ -100,8 +108,8 @@
 .turno-mensual strong { font-size: .61rem; font-variant-numeric: tabular-nums; }
 .turno-mensual span { font-size: .66rem; line-height: 1.4; }
 .turno-mensual small { font-size: .56rem; color: var(--texto-secundario); }
-.calendario-mensual__asignar { margin-top: auto; display: flex; align-items: center; justify-content: center; gap: 3px; width: 100%; min-height: 29px; border: 1px dashed var(--borde); background: transparent; border-radius: 5px; color: var(--texto-tenue); font-size: .62rem; cursor: pointer; }
-.calendario-mensual__asignar:hover { color: var(--turquesa); border-color: var(--turquesa); background: rgb(45 212 191 / 4%); }
+.calendario-mensual__asignar { margin-top: auto; display: flex; align-items: center; justify-content: center; gap: 4px; width: 100%; min-height: 34px; border: 1px solid var(--turquesa-fuerte); background: rgb(45 212 191 / 8%); border-radius: 6px; color: var(--turquesa); font-size: .72rem; font-weight: 680; cursor: pointer; }
+.calendario-mensual__asignar:hover { background: rgb(45 212 191 / 20%); }
 .calendario-mensual__inicio { display: grid; justify-items: center; place-content: center; min-height: 400px; padding: 40px; }
 .calendario-mensual__inicio h3 { color: var(--texto); font-size: 1rem; }
 .calendario-mensual__inicio p { max-width: 320px; }
@@ -114,20 +122,26 @@
 .ventana-planificador { width: min(610px, calc(100vw - 28px)); max-height: calc(100dvh - 40px); overflow-y: auto; border: 1px solid var(--borde); border-radius: 16px; background: var(--panel); color: var(--texto); padding: 0; box-shadow: var(--sombra); }
 .ventana-planificador::backdrop { background: rgb(0 6 13 / 78%); backdrop-filter: blur(4px); }
 .ventana-planificador__cabecera { display: flex; align-items: start; justify-content: space-between; gap: 20px; padding: 23px 23px 18px; border-bottom: 1px solid var(--borde); }
+.ventana-planificador__cabecera > div { min-width: 0; overflow-wrap: anywhere; }
+.ventana-planificador__cabecera > .boton-icono { flex: 0 0 34px; }
 .ventana-planificador__cabecera h2 { font-size: 1.1rem; margin: 0 0 7px; }
 .ventana-planificador__cabecera p { font-size: .77rem; color: var(--texto-secundario); line-height: 1.6; margin: 0; }
+.ventana-modal--con-pie[open] { display: flex; flex-direction: column; overflow: hidden; }
+.ventana-modal--con-pie .ventana-planificador__cabecera { flex-shrink: 0; }
+.ventana-modal__cuerpo { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.ventana-modal__pie { display: flex; flex: 0 0 auto; justify-content: flex-end; flex-wrap: wrap; gap: 9px; padding: 16px 22px; border-top: 1px solid var(--borde); }
 .formulario-planificador { padding: 22px; }
 .formulario-planificador__campos { display: grid; gap: 16px; border: 0; padding: 0; margin: 0; min-width: 0; }
 .formulario-planificador__fila { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .formulario-planificador__fila--horas { grid-template-columns: 1.3fr 1fr 1fr; }
 .campo-planificador { display: grid; gap: 7px; min-width: 0; font-size: .75rem; }
 .campo-planificador > span { color: var(--texto-secundario); }
-.campo-planificador input, .campo-planificador select, .campo-planificador textarea { width: 100%; min-width: 0; padding: 10px; border: 1px solid var(--borde); border-radius: 8px; background: var(--fondo); color: var(--texto); font-size: .8rem; }
+.campo-planificador input, .campo-planificador select, .campo-planificador textarea { width: 100%; min-width: 0; padding: 10px; border: 1px solid var(--borde-control); border-radius: 8px; background: var(--fondo); color: var(--texto); font-size: .8rem; }
 .campo-planificador textarea { resize: vertical; }
 .campo-planificador small { color: #ffafbc; font-size: .7rem; line-height: 1.4; }
 .formulario-planificador__campos:disabled { opacity: .65; }
 .ventana-planificador__acciones { display: flex; justify-content: flex-end; gap: 9px; flex-wrap: wrap; padding-top: 20px; margin-top: 20px; border-top: 1px solid var(--borde); }
-.ventana-planificador__acciones > button:first-child:has(svg) { margin-right: auto; color: var(--rojo); }
+.ventana-planificador__acciones .accion-eliminar-turno { margin-right: auto; color: var(--peligro-texto); }
 @media (min-width: 901px) and (min-height: 32rem) {
   .planificador__lateral {
     position: sticky;
@@ -151,12 +165,17 @@
 @media (max-width: 550px) {
   .barra-mensual { padding: 14px; }
   .barra-mensual__periodo { gap: 6px; }
-  .barra-mensual__periodo > div { flex: 1; min-width: 180px; }
+  .barra-mensual__titulo { flex-basis: 100%; }
+  .barra-mensual__navegacion { gap: 6px; }
   .barra-mensual__icono { width: 35px; height: 35px; }
   .planificador__lateral { grid-template-columns: 1fr; }
   .calendario-mensual__titulo { padding: 13px; gap: 8px; }
   .calendario-mensual__titulo h2 { font-size: .85rem; }
+  .calendario-mensual__asignar { min-height: 44px; }
   .formulario-planificador, .ventana-planificador__cabecera { padding: 17px; }
+  .ventana-modal__pie { padding: 14px 17px; }
+  .ventana-modal__pie .boton { flex: 1; min-height: 44px; padding-inline: 11px; line-height: 1.25; text-align: center; }
+  .ventana-modal__pie .boton--primario, .ventana-modal__pie .boton--peligro { flex-grow: 1.45; }
   .formulario-planificador__fila, .formulario-planificador__fila--horas { grid-template-columns: 1fr; }
   .ventana-planificador__acciones .boton { flex: 1; }
 }

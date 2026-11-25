@@ -126,7 +126,6 @@
   transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 
-.registro-campo input::placeholder { color: #8096a7; }
 .registro-campo input:focus,
 .registro-campo select:focus { border-color: var(--turquesa); box-shadow: 0 0 0 3px rgb(45 212 191 / 10%); }
 .registro-campo .registro-campo__contrasena { padding-right: 50px; }
@@ -215,4 +214,13 @@
   .registro-formulario__titulo h2 { font-size: 1.05rem; }
   .registro-formulario__acciones { flex-wrap: wrap; }
   .registro-formulario__acciones .boton { min-height: 47px; }
+  .registro--compacto .registro__encabezado { min-height: 64px; }
+  .registro--compacto .registro__contenido { padding-block: 18px; gap: 14px; }
+  .registro--compacto .registro-presentacion__etiqueta { display: none; }
+  .registro--compacto .registro-presentacion h1 { margin: 0 0 6px; font-size: 1.55rem; }
+  .registro--compacto .registro-presentacion > p { line-height: 1.5; }
+  .registro--compacto .registro-pasos { padding: 12px 16px; }
+  .registro--compacto .registro-formulario { padding: 18px 16px; }
+  .registro--compacto .registro-formulario__campos { gap: 14px; }
+  .registro--compacto .registro-formulario__acciones { margin-top: 16px; }
 }

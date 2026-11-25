@@ -142,7 +142,7 @@ function Registro() {
   ];
 
   return (
-    <div className="registro">
+    <div className="registro registro--compacto">
       <header className="registro__encabezado">
         <Link className="portada-marca" to="/" aria-label="MediShift, página principal"
           onClick={evitarSalidaEnCurso} aria-disabled={enviando || undefined} tabIndex={enviando ? -1 : undefined}>
@@ -160,7 +160,7 @@ function Registro() {
           <span className="registro-presentacion__etiqueta">
             <Building2 size={16} aria-hidden="true" /> Registro de institución
           </span>
-          <h1 id={`${identificador}-titulo`}>El primer paso para organizar tu institución.</h1>
+          <h1 id={`${identificador}-titulo`}>Registra tu institución</h1>
           <p>Reúne la información de tu hospital o clínica y prepara su primera cuenta en MediShift.</p>
           <ul className="registro-presentacion__beneficios">
             <li><Building2 size={20} aria-hidden="true" /><div><strong>Una institución identificada</strong>

@@ -59,7 +59,11 @@
   cursor: pointer;
   font-size: 0.82rem;
   font-weight: 680;
-  transition: 150ms ease;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 150ms ease;
+}
+
+.boton > svg {
+  flex: none;
 }
 
 .boton--primario {
@@ -87,6 +91,16 @@
   border-color: #345168;
 }
 
+.boton--peligro {
+  color: var(--peligro-texto);
+  background: var(--peligro-fondo);
+  border-color: var(--peligro-borde);
+}
+
+.boton--peligro:hover:not(:disabled) {
+  background: #5b2837;
+}
+
 .boton--ancho {
   width: 100%;
 }
@@ -102,13 +116,21 @@
   border: 1px solid var(--borde);
   border-radius: 8px;
   cursor: pointer;
-  transition: 150ms ease;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.boton-icono > svg {
+  flex: none;
 }
 
 .boton-icono:hover:not(:disabled) {
   color: var(--turquesa);
   background: rgb(45 212 191 / 7%);
   border-color: rgb(45 212 191 / 35%);
+}
+
+.boton-icono--peligro {
+  color: var(--peligro-texto);
 }
 
 .boton-icono--peligro:hover:not(:disabled) {
@@ -118,6 +140,7 @@
 }
 
 .boton-icono:disabled,
+.boton-icono[aria-disabled="true"],
 .boton:disabled {
   cursor: not-allowed;
   opacity: 0.38;

@@ -130,9 +130,8 @@
   width: 100%;
   color: #dfe9ef;
   background: #091622;
-  border: 1px solid var(--borde);
+  border: 1px solid var(--borde-control);
   border-radius: 9px;
-  outline: 0;
   transition: 150ms ease;
 }
 
@@ -149,15 +148,10 @@
   line-height: 1.5;
 }
 
-.campo input::placeholder,
-.campo textarea::placeholder {
-  color: #566c7d;
-}
-
 .campo input:focus,
 .campo select:focus,
 .campo textarea:focus {
-  border-color: rgb(45 212 191 / 46%);
+  border-color: var(--turquesa);
   box-shadow: 0 0 0 3px rgb(45 212 191 / 7%);
 }
 

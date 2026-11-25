@@ -9,9 +9,10 @@
   --panel-claro: #132332;
   --borde: #22374a;
   --borde-suave: #192c3d;
+  --borde-control: #617b8f;
   --texto: #eef6fb;
   --texto-secundario: #9fb0bf;
-  --texto-tenue: #6f8497;
+  --texto-tenue: #8ea4b6;
   --turquesa: #2dd4bf;
   --turquesa-fuerte: #14b8a6;
   --azul: #38bdf8;
@@ -19,6 +20,9 @@
   --verde: #4ade80;
   --ambar: #fbbf24;
   --rojo: #fb7185;
+  --peligro-texto: #ffd1d9;
+  --peligro-fondo: #42202c;
+  --peligro-borde: #da7288;
   --violeta: #a78bfa;
   --radio: 14px;
   --sombra: 0 22px 55px rgb(0 0 0 / 20%);
@@ -75,9 +79,15 @@ button:focus-visible,
 a:focus-visible,
 input:focus-visible,
 select:focus-visible,
-textarea:focus-visible {
-  outline: 3px solid rgb(45 212 191 / 30%);
+textarea:focus-visible,
+summary:focus-visible {
+  outline: 3px solid var(--turquesa);
   outline-offset: 2px;
+}
+
+::placeholder {
+  color: var(--texto-tenue);
+  opacity: 1;
 }
 
 .solo-lectores {

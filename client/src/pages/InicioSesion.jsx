@@ -114,7 +114,7 @@ function InicioSesion() {
   ];
 
   return (
-    <div className="registro inicio-sesion">
+    <div className="registro inicio-sesion registro--compacto">
       <header className="registro__encabezado">
         <Link className="portada-marca" to="/" aria-label="MediShift, página principal"
           onClick={evitarSalidaEnCurso} aria-disabled={enviando || undefined} tabIndex={enviando ? -1 : undefined}>
@@ -132,7 +132,7 @@ function InicioSesion() {
           <span className="registro-presentacion__etiqueta">
             <LogIn size={16} aria-hidden="true" /> Acceso a MediShift
           </span>
-          <h1 id={`${identificador}-titulo`}>Tu institución, sus recursos y cada turno.</h1>
+          <h1 id={`${identificador}-titulo`}>Acceso del personal</h1>
           <p>Un espacio para organizar profesionales, consultorios y horarios de atención.</p>
           <ul className="registro-presentacion__beneficios">
             <li><Building2 size={20} aria-hidden="true" /><div>

@@ -13,7 +13,7 @@
     box-shadow: 18px 0 50px rgb(0 0 0 / 32%);
     visibility: hidden;
     transform: translateX(-105%);
-    transition: transform 180ms ease, visibility 180ms ease;
+    transition: transform 180ms ease;
   }
 
   .barra-lateral--abierta {
@@ -41,9 +41,12 @@
   .marca__cerrar,
   .barra-superior__menu {
     display: inline-grid;
+    width: 44px;
+    height: 44px;
   }
 
   .marca__cerrar {
+    flex: 0 0 44px;
     margin-left: auto;
   }
 
@@ -59,9 +62,8 @@
     width: 100%;
     height: 100%;
     padding: 0;
-    background: rgb(1 7 12 / 66%);
+    background: rgb(1 7 12 / 72%);
     border: 0;
-    backdrop-filter: blur(3px);
   }
 
   .barra-superior {
@@ -99,9 +101,14 @@
     gap: 16px;
   }
 
-  .encabezado-pagina__acciones,
-  .encabezado-pagina__acciones .boton {
+  .encabezado-pagina__acciones {
     width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .encabezado-pagina__acciones .boton {
+    flex: 1 1 auto;
+    padding-inline: 10px;
   }
 
   .resumen {
@@ -174,7 +181,7 @@
 
   .formulario__acciones {
     align-items: stretch;
-    flex-direction: column-reverse;
+    flex-direction: column;
   }
 
   .formulario__acciones .boton {
