@@ -1,18 +1,16 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { celdasDelMes, desplazarMes, nombreMes } from '../../utils/calendarioMensual';
 import { DIAS_SEMANA, mostrarFecha } from '../../utils/validacionesProgramacion';
-import { datosDelDia, espaciosLibres } from '../../utils/agendaVisual';
 
-export default function CalendarioCitas({ datos, profesional, excluir = '', ...propiedades }) {
-  return <CalendarioMensualCitas {...propiedades} mostrarTurnos resumirDia={(dia) => {
-    const registros = datosDelDia(datos, dia, profesional);
-    return { citas: registros.citas.length, turnos: registros.turnos.length,
-      disponible: registros.turnos.some((turno) => espaciosLibres(turno, datos.citas, { excluir }).length > 0) };
-  }} />;
+const RESUMEN_VACIO = { citas: 0, turnos: 0, disponible: false };
+
+export default function CalendarioCitas({ resumen, ...propiedades }) {
+  return <CalendarioMensualCitas {...propiedades} mostrarTurnos resumirDia={(dia) => resumen.get(dia) || RESUMEN_VACIO} />;
 }
-export function CalendarioMensualCitas({ periodo, fecha, hoy, seleccionar, cambiarMes, ocupado, cargando, resumirDia, mostrarTurnos = false }) {
-  return <section className="panel agenda-calendario" aria-label="Calendario mensual de citas" aria-busy={cargando}>
-    <div className="agenda-calendario__cabecera"><div><small>{mostrarTurnos ? '1. Elige un día' : 'Elige un día'}</small><h2>{nombreMes(periodo)}</h2></div>
+export function CalendarioMensualCitas({ periodo, fecha, hoy, seleccionar, cambiarMes, ocupado, cargando, resumirDia, referencia, mostrarTurnos = false }) {
+  return <section ref={referencia} className="panel agenda-calendario" aria-label="Calendario mensual de citas" aria-busy={cargando}>
+    <div className="agenda-calendario__cabecera"><div><small>{mostrarTurnos ? '1. Elige un día' : 'Elige un día'}</small>
+      <h2 tabIndex={referencia ? -1 : undefined}>{nombreMes(periodo)}</h2></div>
       <div className="agenda-meses"><button className="boton-icono" type="button" disabled={ocupado || desplazarMes(periodo, -1) === periodo}
         aria-label="Mes anterior" onClick={() => cambiarMes(desplazarMes(periodo, -1))}><ChevronLeft size={19} /></button>
         <label><span className="solo-lectores">Mes de la agenda</span><input type="month" min="0001-01" max="9999-12" value={periodo} disabled={ocupado}

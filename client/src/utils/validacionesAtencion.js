@@ -38,9 +38,16 @@ export function validarCita(datos) {
 
 export const etiquetasEstadoCita = Object.freeze({ programada: 'Programada', atendida: 'Atendida', cancelada: 'Cancelada', no_asistio: 'No asistió' });
 
+let zonaDelFormato;
+let formatoLocal;
+
 export function partesLocales(instante, zonaHoraria) {
-  const valores = Object.fromEntries(new Intl.DateTimeFormat('sv-SE', { timeZone: zonaHoraria,
-    year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+  if (!formatoLocal || zonaDelFormato !== zonaHoraria) {
+    formatoLocal = new Intl.DateTimeFormat('sv-SE', { timeZone: zonaHoraria,
+      year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+    zonaDelFormato = zonaHoraria;
+  }
+  const valores = Object.fromEntries(formatoLocal
     .formatToParts(new Date(instante)).map((parte) => [parte.type, parte.value]));
   return { fecha: `${valores.year}-${valores.month}-${valores.day}`, hora: `${valores.hour}:${valores.minute}` };
 }

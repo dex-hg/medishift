@@ -37,11 +37,34 @@ export function sumarMinutos(hora, cantidad) {
   return total < 1440 ? `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}` : '';
 }
 
-export function datosDelDia(datos, fecha, profesional = '') {
-  if (!datos) return { turnos: [], citas: [] };
-  const pertenece = (registro) => (!profesional || registro.idProfesional === profesional)
-    && partesLocales(registro.inicio, datos.zonaHoraria).fecha === fecha;
-  return { turnos: datos.turnos.filter(pertenece), citas: datos.citas.filter(pertenece) };
+export const DIA_SIN_REGISTROS = Object.freeze({ turnos: Object.freeze([]), citas: Object.freeze([]) });
+
+export function indexarAgenda(datos, profesional = '') {
+  const dias = new Map();
+  const citasPorProfesional = new Map();
+  if (!datos) return { dias, citasPorProfesional };
+
+  for (const [tipo, registros] of Object.entries({ turnos: datos.turnos, citas: datos.citas })) {
+    for (const registro of registros) {
+      if (profesional && registro.idProfesional !== profesional) continue;
+      const { fecha } = partesLocales(registro.inicio, datos.zonaHoraria);
+      if (!dias.has(fecha)) dias.set(fecha, { turnos: [], citas: [] });
+      dias.get(fecha)[tipo].push(registro);
+      if (tipo === 'citas') {
+        if (!citasPorProfesional.has(registro.idProfesional)) citasPorProfesional.set(registro.idProfesional, []);
+        citasPorProfesional.get(registro.idProfesional).push(registro);
+      }
+    }
+  }
+  return { dias, citasPorProfesional };
+}
+
+export function resumirAgenda({ dias, citasPorProfesional }, opciones) {
+  return new Map(Array.from(dias, ([fecha, { citas, turnos }]) => [fecha, {
+    citas: citas.length,
+    turnos: turnos.length,
+    disponible: turnos.some((turno) => espaciosLibres(turno, citasPorProfesional.get(turno.idProfesional) || [], opciones).length > 0),
+  }]));
 }
 
 export function erroresDisponibilidad(formulario, turno, citas, zonaHoraria, excluir = '') {

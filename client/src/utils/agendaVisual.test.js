@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { segmentosTurno, espaciosLibres, sumarMinutos, datosDelDia, erroresDisponibilidad } from './agendaVisual.js';
+import { segmentosTurno, espaciosLibres, sumarMinutos, indexarAgenda, resumirAgenda, erroresDisponibilidad } from './agendaVisual.js';
 
 const turno = { id: 'turno', idProfesional: 'medico', inicio: '2032-11-02T13:00:00Z', fin: '2032-11-02T17:00:00Z' };
 const cita = { id: 'cita', idProfesional: 'medico', estado: 'programada', inicio: '2032-11-02T14:00:00Z', fin: '2032-11-02T14:30:00Z' };
@@ -30,9 +30,21 @@ test('no ofrece reservar el pasado ni el minuto ya iniciado', () => {
 test('agrupa por fecha institucional y médico sin usar el día UTC del equipo', () => {
   const noche = { ...turno, inicio: '2032-11-03T01:00:00Z' };
   const datos = { turnos: [noche], citas: [], zonaHoraria: 'America/Lima' };
-  assert.equal(datosDelDia(datos, '2032-11-02').turnos.length, 1);
-  assert.equal(datosDelDia(datos, '2032-11-03').turnos.length, 0);
-  assert.equal(datosDelDia(datos, '2032-11-02', 'otro').turnos.length, 0);
+  const { dias } = indexarAgenda(datos);
+  assert.equal(dias.get('2032-11-02').turnos.length, 1);
+  assert.equal(dias.has('2032-11-03'), false);
+  assert.equal(indexarAgenda(datos, 'otro').dias.size, 0);
+});
+test('resume disponibilidad por fecha y profesional conservando el intervalo propio al reprogramar', () => {
+  const reservaCompleta = { ...cita, inicio: turno.inicio, fin: turno.fin };
+  const turnoAjeno = { ...turno, id: 'ajeno', idProfesional: 'otro' };
+  const datos = { turnos: [turno, turnoAjeno], citas: [reservaCompleta], zonaHoraria: 'America/Lima' };
+  const indice = indexarAgenda(datos, 'medico');
+  assert.deepEqual(resumirAgenda(indice, { ahora }).get('2032-11-02'), { citas: 1, turnos: 1, disponible: false });
+  assert.equal(resumirAgenda(indice, { ahora, excluir: cita.id }).get('2032-11-02').disponible, true);
+  assert.deepEqual(resumirAgenda(indexarAgenda(datos, 'otro'), { ahora }).get('2032-11-02'),
+    { citas: 0, turnos: 1, disponible: true });
+  assert.equal(resumirAgenda(indexarAgenda(null)).size, 0);
 });
 test('horas libres se mantienen flexibles y rechazan cruces y salidas del turno', () => {
   const datos = { fecha: '2032-11-02', horaInicio: '08:00', horaFin: '08:17' };

@@ -11,6 +11,7 @@
 .agenda-distribucion { display: grid; grid-template-columns: minmax(0, 1fr) minmax(19rem, 23rem); gap: 1.25rem; align-items: start; }
 .agenda-distribucion__calendario { min-width: 0; display: grid; gap: 1.25rem; }
 .agenda-calendario { overflow: hidden; }
+.agenda-calendario, .agenda-dia { scroll-margin-top: 5.5rem; }
 .agenda-calendario__cabecera,
 .agenda-dia > header,
 .reserva-cita__cabecera { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.25rem; }
@@ -24,11 +25,12 @@
 .agenda-calendario h2 { text-transform: capitalize; }
 .agenda-meses { display: flex; gap: .25rem; align-items: center; }
 .agenda-meses label { min-width: 0; }
-.agenda-meses input { width: 12rem; max-width: 100%; padding: .5rem; font-size: .8rem; color: var(--texto); background: var(--fondo); border: 1px solid var(--borde); border-radius: .5rem; color-scheme: dark; }
+.agenda-meses input { width: 12rem; max-width: 100%; padding: .5rem; font-size: .8rem; color: var(--texto); background: var(--fondo); border: 1px solid var(--borde-control); border-radius: .5rem; color-scheme: dark; }
 .agenda-calendario__rejilla { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1px; border-block: 1px solid var(--borde); background: var(--borde); }
 .agenda-calendario__semana { background: var(--panel); text-align: center; padding: .75rem .1rem; text-decoration: none; color: var(--texto-secundario); font-size: .7rem; }
 .agenda-calendario__dia { display: flex; flex-direction: column; align-items: start; gap: .3rem; min-width: 0; min-height: 4.25rem; border: 0; padding: .6rem .5rem; background: var(--panel); text-align: left; cursor: pointer; }
 .agenda-calendario__dia:hover { background: var(--panel-claro); }
+.agenda-calendario__dia:focus-visible { outline-offset: -3px; }
 .agenda-calendario__dia time { font-size: .9rem; font-weight: 700; }
 .agenda-calendario__dia span,
 .agenda-calendario__dia small { font-size: .65rem; color: var(--texto-secundario); }
@@ -65,8 +67,8 @@
 .agenda-listado { min-width: 0; overflow: hidden; }
 .agenda-listado h2 { font-size: .9rem; padding: 1.25rem; margin: 0; border-bottom: 1px solid var(--borde); }
 .agenda-listado > summary { padding: 1.25rem; font-size: .85rem; font-weight: 650; cursor: pointer; }
+.agenda-listado > summary:focus-visible { outline-offset: -3px; }
 .agenda-listado[open] > summary { border-bottom: 1px solid var(--borde); }
-.agenda-listado .tabla-citas { min-width: 42rem; }
 .reserva-cita { position: sticky; top: 5.5rem; max-height: calc(100dvh - 6.5rem); overflow-y: auto; min-width: 0; scroll-margin-top: 5.5rem; }
 .reserva-cita__cabecera { position: sticky; top: 0; z-index: 2; background: var(--panel); border-bottom: 1px solid var(--borde); }
 .reserva-cita__fecha { display: flex; align-items: center; gap: .5rem; color: var(--texto-secundario); font-size: .8rem; padding: 1.25rem 1.25rem 0; }
