@@ -38,14 +38,19 @@ function extraerCuenta(contenido) {
   }
   return { ...Object.fromEntries(CAMPOS_CUENTA.map((campo) => [campo, contenido[campo]])),
     esAdministrador: contenido.esAdministrador, esDoctor: contenido.esDoctor === true,
+    tutorialPendiente: contenido.tutorialPendiente === true,
     idProfesional: typeof contenido.idProfesional === 'string' ? contenido.idProfesional : null };
 }
 
-async function solicitarSesion(metodo, { datos, ejecutarSolicitud = globalThis.fetch, tiempoEspera = 15000 } = {}) {
-  if (typeof ejecutarSolicitud !== 'function' || !Number.isFinite(tiempoEspera) || tiempoEspera <= 0) {
+async function solicitarSesion(metodo, { datos, senal, ejecutarSolicitud = globalThis.fetch, tiempoEspera = 15000 } = {}) {
+  if (typeof ejecutarSolicitud !== 'function' || !Number.isFinite(tiempoEspera) || tiempoEspera <= 0
+    || (senal !== undefined && !(senal instanceof AbortSignal))) {
     throw new ErrorSesion('No se pudo iniciar la solicitud.', { tipo: 'configuracion' });
   }
   const controlador = new AbortController();
+  const cancelar = () => controlador.abort();
+  if (senal?.aborted) cancelar();
+  senal?.addEventListener('abort', cancelar, { once: true });
   let temporizador;
   const vencimiento = new Promise((resolver, rechazar) => {
     temporizador = setTimeout(() => {
@@ -56,13 +61,15 @@ async function solicitarSesion(metodo, { datos, ejecutarSolicitud = globalThis.f
 
   try {
     const solicitud = async () => {
-      const respuesta = await ejecutarSolicitud('/api/sesion', {
+      const esTutorial = metodo === 'PUT';
+      const respuesta = await ejecutarSolicitud(esTutorial ? '/api/sesion/tutorial' : '/api/sesion', {
         method: metodo,
         credentials: 'same-origin',
         cache: 'no-store',
         headers: datos ? { 'Content-Type': 'application/json', Accept: 'application/json' }
           : { Accept: 'application/json' },
         ...(datos ? { body: JSON.stringify(datos) } : {}),
+        ...(esTutorial ? { keepalive: true } : {}),
         signal: controlador.signal,
       });
       let contenido = null;
@@ -79,7 +86,7 @@ async function solicitarSesion(metodo, { datos, ejecutarSolicitud = globalThis.f
         const errores = respuesta.status === 401 ? {} : extraerErrores(contenido);
         throw new ErrorSesion(mensaje, { estado: respuesta.status, errores });
       }
-      if (metodo === 'DELETE') return undefined;
+      if (estadoEsperado === 204) return undefined;
       try { return extraerCuenta(contenido); } catch (error) {
         error.estado = respuesta.status;
         throw error;
@@ -93,6 +100,7 @@ async function solicitarSesion(metodo, { datos, ejecutarSolicitud = globalThis.f
     });
   } finally {
     clearTimeout(temporizador);
+    senal?.removeEventListener('abort', cancelar);
   }
 }
 
@@ -114,4 +122,8 @@ export function obtenerSesion(opciones = {}) {
 
 export function cerrarSesion(opciones = {}) {
   return solicitarSesion('DELETE', opciones);
+}
+
+export function finalizarTutorial(opciones = {}) {
+  return solicitarSesion('PUT', { tiempoEspera: 8000, ...opciones });
 }

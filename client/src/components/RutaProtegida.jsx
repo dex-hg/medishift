@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Navigate, useLocation } from 'react-router-dom';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import EstructuraAplicacion from './EstructuraAplicacion';
 import useRestaurarPaginaPrivada from '../hooks/useRestaurarPaginaPrivada';
 import { obtenerSesion } from '../services/sesion';
@@ -13,19 +13,19 @@ function RutaProtegida() {
   const [acceso, setAcceso] = useState({ estado: 'verificando', sesion: null, ruta: null });
 
   useEffect(() => {
-    let vigente = true;
-    setAcceso({ estado: 'verificando', sesion: null, ruta });
+    const controlador = new AbortController();
+    setAcceso((anterior) => ({ estado: 'verificando', sesion: anterior.sesion, ruta }));
 
-    obtenerSesion()
+    obtenerSesion({ senal: controlador.signal })
       .then((sesion) => {
-        if (vigente) setAcceso({ estado: 'autenticado', sesion, ruta });
+        if (!controlador.signal.aborted) setAcceso({ estado: 'autenticado', sesion, ruta });
       })
       .catch((error) => {
-        if (!vigente) return;
+        if (controlador.signal.aborted) return;
         setAcceso({ estado: error?.estado === 401 ? 'sin-sesion' : 'error', sesion: null, ruta });
       });
 
-    return () => { vigente = false; };
+    return () => controlador.abort();
   }, [ruta, intento]);
 
   const estado = acceso.ruta === ruta ? acceso.estado : 'verificando';
@@ -47,17 +47,17 @@ function RutaProtegida() {
     );
   }
 
-  if (estado !== 'autenticado') {
+  if (!acceso.sesion) {
     return <main className="estado-acceso" role="status">Comprobando tu sesión…</main>;
   }
 
-  if (!rutaPermitida(acceso.sesion, ruta)) {
+  if (estado === 'autenticado' && !rutaPermitida(acceso.sesion, ruta)) {
     if (acceso.sesion.esDoctor) return <Navigate to="/horarios" replace />;
     if (!['/mi-perfil', '/configuraciones'].includes(ruta)) return <main className="estado-acceso" role="alert"><h1>Cuenta sin acceso operativo</h1>
       <p>Solicita al administrador que habilite tu rol de doctor y lo vincule con tu registro profesional.</p>
-      <a href="/mi-perfil">Abrir mi perfil</a></main>;
+      <Link className="boton boton--secundario" to="/mi-perfil">Abrir mi perfil</Link></main>;
   }
-  return <EstructuraAplicacion sesion={acceso.sesion} />;
+  return <EstructuraAplicacion key={acceso.sesion.idCuenta} sesion={acceso.sesion} verificando={estado !== 'autenticado'} />;
 }
 
 export default RutaProtegida;

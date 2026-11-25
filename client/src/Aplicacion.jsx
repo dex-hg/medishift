@@ -1,3 +1,4 @@
+import { lazy } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import RutaProtegida from './components/RutaProtegida';
 import Portada from './pages/Portada';
@@ -6,19 +7,20 @@ import InicioSesion from './pages/InicioSesion';
 import InicioSesionPaciente from './pages/patients/InicioSesionPaciente';
 import MisCitas from './pages/patients/MisCitas';
 import Inicio from './pages/Inicio';
-import Faltas from './pages/attendance/Faltas';
-import Horarios from './pages/schedules/Horarios';
-import Profesionales from './pages/professionals/Profesionales';
-import FormularioProfesional from './pages/professionals/FormularioProfesional';
-import Consultorios from './pages/consulting-rooms/Consultorios';
-import Etiquetas from './pages/specialties/Etiquetas';
-import FormularioConsultorio from './pages/consulting-rooms/FormularioConsultorio';
 import NoEncontrado from './pages/NoEncontrado';
 import MiPerfil from './pages/account/MiPerfil';
 import Configuraciones from './pages/account/Configuraciones';
-import Pacientes from './pages/patients/Pacientes';
-import FichaPaciente from './pages/patients/FichaPaciente';
-import AgendaCitas from './pages/appointments/AgendaCitas';
+
+const Faltas = lazy(() => import('./pages/attendance/Faltas'));
+const Horarios = lazy(() => import('./pages/schedules/Horarios'));
+const Profesionales = lazy(() => import('./pages/professionals/Profesionales'));
+const FormularioProfesional = lazy(() => import('./pages/professionals/FormularioProfesional'));
+const Consultorios = lazy(() => import('./pages/consulting-rooms/Consultorios'));
+const Etiquetas = lazy(() => import('./pages/specialties/Etiquetas'));
+const FormularioConsultorio = lazy(() => import('./pages/consulting-rooms/FormularioConsultorio'));
+const Pacientes = lazy(() => import('./pages/patients/Pacientes'));
+const FichaPaciente = lazy(() => import('./pages/patients/FichaPaciente'));
+const AgendaCitas = lazy(() => import('./pages/appointments/AgendaCitas'));
 
 function Aplicacion() {
   return (

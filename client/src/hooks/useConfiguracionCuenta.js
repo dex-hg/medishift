@@ -8,6 +8,7 @@ export default function useConfiguracionCuenta() {
   const [configuracion, actualizarConfiguracion] = useState(null);
   const [error, cambiarError] = useState('');
   const [cargando, cambiarCargando] = useState(true);
+  const [sesionCaducada, marcarSesionCaducada] = useState(false);
   const [intento, cambiarIntento] = useState(0);
   const recargarConfiguracion = useCallback(() => cambiarIntento((valor) => valor + 1), []);
 
@@ -22,11 +23,15 @@ export default function useConfiguracionCuenta() {
         actualizarConfiguracion(institucion);
       }).catch((fallo) => {
         if (controlador.signal.aborted) return;
-        if (fallo.estado === 401) navegar('/iniciar-sesion', { replace: true });
+        if (fallo.estado === 401) marcarSesionCaducada(true);
         else cambiarError(fallo.message);
       }).finally(() => { if (!controlador.signal.aborted) cambiarCargando(false); });
     return () => controlador.abort();
-  }, [intento, navegar]);
+  }, [intento]);
+
+  useEffect(() => {
+    if (sesionCaducada) navegar('/iniciar-sesion', { replace: true });
+  }, [sesionCaducada, navegar]);
 
   return { cuenta, configuracion, actualizarCuenta, actualizarConfiguracion, recargarConfiguracion, cargando, error };
 }
