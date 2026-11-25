@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Pencil, Plus, Search, Tags } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import EncabezadoPagina from '../../components/EncabezadoPagina';
+import TablaAdaptable from '../../components/TablaAdaptable';
 import { AvisoCatalogo } from '../../components/AvisoCatalogo';
 import { useListadoCatalogo } from '../../hooks/useCatalogos';
 import { actualizarEtiqueta, crearEtiqueta, obtenerEtiquetas } from '../../services/catalogos';
@@ -55,6 +56,14 @@ export default function Etiquetas() {
   };
   const registros = listado.registros.filter((registro) => registro.nombre.toLocaleLowerCase('es')
     .includes(busqueda.trim().toLocaleLowerCase('es')));
+  const columnas = [
+    { titulo: 'Etiqueta', tipo: 'principal', mostrar: (registro) => <strong>{registro.nombre}</strong> },
+    { titulo: 'Estado', mostrar: (registro) => registro.activa ? 'Activa' : 'Archivada' },
+    { titulo: 'Acciones', tipo: 'acciones', mostrar: (registro) => <button type="button" className="boton-icono" title="Editar"
+      aria-label={`Editar etiqueta ${registro.nombre}`} disabled={guardando} onClick={() => preparar(registro)}>
+      <Pencil size={16} aria-hidden="true" /><span className="accion-fila__texto">Editar</span>
+    </button> },
+  ];
   return <>
     <EncabezadoPagina ruta={[{ etiqueta: 'Etiquetas' }]} titulo="Etiquetas"
       descripcion="Administra las etiquetas de tu clínica y asígnalas a profesionales, áreas y consultorios." />
@@ -85,15 +94,9 @@ export default function Etiquetas() {
           onChange={(evento) => cambiarBusqueda(evento.target.value)} placeholder="Buscar por nombre" /></label>
         <span className="contador-resultados">{registros.length} etiquetas</span></div>
       <AvisoCatalogo cargando={listado.cargando} error={listado.error} reintentar={listado.reintentar} />
-      {!listado.cargando && !listado.error && (registros.length ? <div className="tabla-responsive"><table>
-        <thead><tr><th>Etiqueta</th><th>Estado</th><th><span className="solo-lectores">Acciones</span></th></tr></thead>
-        <tbody>{registros.map((registro) => <tr key={registro.id}>
-          <td>{registro.nombre}</td><td>{registro.activa ? 'Activa' : 'Archivada'}</td>
-          <td><button type="button" className="boton-icono"
-            aria-label={`Editar etiqueta ${registro.nombre}`} disabled={guardando} onClick={() => preparar(registro)}>
-            <Pencil size={16} aria-hidden="true" /></button></td>
-        </tr>)}</tbody>
-      </table></div> : <p className="sin-resultados">{busqueda ? 'No hay coincidencias.' : 'Crea la primera etiqueta de tu institución.'}</p>)}
+      {!listado.cargando && !listado.error && (registros.length
+        ? <TablaAdaptable etiqueta="Etiquetas" filas={registros} columnas={columnas} />
+        : <p className="sin-resultados">{busqueda ? 'No hay coincidencias.' : 'Crea la primera etiqueta de tu institución.'}</p>)}
     </section>
   </>;
 }

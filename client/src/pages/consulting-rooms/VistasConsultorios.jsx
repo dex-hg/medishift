@@ -1,6 +1,7 @@
 import { Building2, ChevronRight, FolderOpen, MapPin, Pencil, Trash2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import Estado from '../../components/Estado';
+import TablaAdaptable from '../../components/TablaAdaptable';
 
 const SIN_AREA = 'Sin área asignada';
 const compararNombres = new Intl.Collator('es', { numeric: true, sensitivity: 'base' }).compare;
@@ -32,32 +33,31 @@ function EtiquetasConsultorio({ consultorio }) {
 
 function AccionesConsultorio({ consultorio, seleccionar, eliminando }) {
   return <div className="acciones-tabla">
-    <Link className="boton-icono" to={`/consultorios/${consultorio.id}/editar`}
+    <Link className="boton-icono" to={`/consultorios/${consultorio.id}/editar`} title="Editar"
       aria-label={`Editar consultorio ${consultorio.codigo}`} aria-disabled={eliminando || undefined}
       onClick={(evento) => { if (eliminando) evento.preventDefault(); }}>
-      <Pencil size={16} aria-hidden="true" />
+      <Pencil size={16} aria-hidden="true" /><span className="accion-fila__texto">Editar</span>
     </Link>
-    <button className="boton-icono boton-icono--peligro" type="button" disabled={eliminando}
+    <button className="boton-icono boton-icono--peligro" type="button" title="Eliminar" disabled={eliminando}
       onClick={() => seleccionar(consultorio)} aria-label={`Eliminar consultorio ${consultorio.codigo}`}>
-      <Trash2 size={16} aria-hidden="true" />
+      <Trash2 size={16} aria-hidden="true" /><span className="accion-fila__texto">Eliminar</span>
     </button>
   </div>;
 }
 
 export function ListaConsultorios({ consultorios, seleccionar, eliminando }) {
-  return <div className="tabla-responsive"><table>
-    <thead><tr><th>Consultorio</th><th>Ubicación</th><th>Área</th><th>Etiquetas admitidas</th><th>Estado</th>
-      <th><span className="solo-lectores">Acciones</span></th></tr></thead>
-    <tbody>{consultorios.map((consultorio) => <tr key={consultorio.id}>
-      <td><IdentidadConsultorio consultorio={consultorio} /></td>
-      <td><UbicacionConsultorio consultorio={consultorio} /></td>
-      <td><span className="dato-doble"><span>{consultorio.area?.nombrePadre || consultorio.area?.nombre || SIN_AREA}</span>
-        {consultorio.area?.idPadre && <small>{consultorio.area.nombre}</small>}</span></td>
-      <td><EtiquetasConsultorio consultorio={consultorio} /></td>
-      <td><Estado valor={consultorio.estado} /></td>
-      <td><AccionesConsultorio consultorio={consultorio} seleccionar={seleccionar} eliminando={eliminando} /></td>
-    </tr>)}</tbody>
-  </table></div>;
+  const columnas = [
+    { titulo: 'Consultorio', tipo: 'principal', mostrar: (consultorio) => <IdentidadConsultorio consultorio={consultorio} /> },
+    { titulo: 'Ubicación', mostrar: (consultorio) => <UbicacionConsultorio consultorio={consultorio} /> },
+    { titulo: 'Área', mostrar: ({ area }) => <span className="dato-doble">
+      <span>{area?.nombrePadre || area?.nombre || SIN_AREA}</span>{area?.idPadre && <small>{area.nombre}</small>}
+    </span> },
+    { titulo: 'Etiquetas admitidas', mostrar: (consultorio) => <EtiquetasConsultorio consultorio={consultorio} /> },
+    { titulo: 'Estado', mostrar: (consultorio) => <Estado valor={consultorio.estado} /> },
+    { titulo: 'Acciones', tipo: 'acciones', mostrar: (consultorio) => <AccionesConsultorio
+      consultorio={consultorio} seleccionar={seleccionar} eliminando={eliminando} /> },
+  ];
+  return <TablaAdaptable etiqueta="Consultorios" filas={consultorios} columnas={columnas} />;
 }
 
 function agruparPorAreas(consultorios) {

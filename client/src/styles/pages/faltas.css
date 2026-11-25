@@ -4,13 +4,13 @@
 .filtros-faltas h2 { text-transform: capitalize; }
 .filtros-faltas label { display: flex; flex-direction: column; gap: 8px; color: var(--texto-tenue); font-size: .76rem; }
 .filtros-faltas input:not([type='search']), .filtros-faltas select {
-  min-width: 0; width: 100%; height: 40px; padding: 0 10px; border: 1px solid var(--borde);
+  min-width: 0; width: 100%; height: 40px; padding: 0 10px; border: 1px solid var(--borde-control);
   border-radius: 9px; color: var(--texto); background: #091622; font: inherit; color-scheme: dark;
 }
 .filtros-faltas__campos { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1fr 1fr; gap: 14px; margin-bottom: 16px; }
 .filtros-faltas__busqueda .buscador { width: 100%; }
 .faltas-tabla__resumen { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 20px; }
-.faltas-tabla__resumen h2 { font-size: 1rem; }
+.faltas-tabla__resumen h2 { font-size: 1rem; scroll-margin-top: 6rem; }
 .faltas-tabla__resumen h2 span { color: var(--turquesa); margin-left: 6px; }
 .faltas-tabla__resumen p { color: var(--texto-tenue); font-size: .8rem; }
 .faltas-tabla td strong, .faltas-tabla td small { display: block; }

@@ -3,6 +3,7 @@ import { Link, useOutletContext } from 'react-router-dom';
 import { Plus, Search } from 'lucide-react';
 import EncabezadoPagina from '../../components/EncabezadoPagina';
 import Estado from '../../components/Estado';
+import TablaAdaptable from '../../components/TablaAdaptable';
 import { useConsultaAtencion, useOperacionAtencion } from '../../hooks/useAtencion';
 import { buscarPacienteDni, listarPacientes } from '../../services/atencion';
 
@@ -28,6 +29,14 @@ export default function Pacientes() {
     {paciente.puedeConsultar && <Link className="boton boton--fantasma" to={`/pacientes/${paciente.id}`}>Abrir ficha</Link>}
     {paciente.activo && <Link className="boton boton--fantasma" to="/citas" state={{ paciente }}>Agendar cita</Link>}
   </div>;
+  const columnas = [
+    { titulo: 'Paciente', tipo: 'principal', mostrar: (paciente) => <span className="dato-doble">
+      <strong>{paciente.nombres} {paciente.apellidos}</strong><small>{paciente.codigo}</small>
+    </span> },
+    { titulo: 'DNI', mostrar: (paciente) => paciente.dni },
+    { titulo: 'Estado', mostrar: (paciente) => <Estado valor={paciente.activo ? 'Activo' : 'Inactivo'} /> },
+    { titulo: 'Acciones', tipo: 'acciones', mostrar: acciones },
+  ];
   return <>
     <EncabezadoPagina ruta={[{ etiqueta: 'Pacientes' }]} titulo={sesion.esAdministrador ? 'Pacientes' : 'Mis pacientes'}
       descripcion="Fichas administrativas y citas registradas en tu institución."
@@ -53,12 +62,9 @@ export default function Pacientes() {
         {consulta.datos && <span className="contador-resultados">{consulta.datos.total} pacientes</span>}</div>
       {consulta.cargando && <p className="atencion-aviso" role="status">Cargando pacientes…</p>}
       {consulta.error && <div className="atencion-aviso" role="alert"><p>{consulta.error}</p><button className="boton boton--secundario" onClick={consulta.recargar}>Reintentar</button></div>}
-      {consulta.datos && (consulta.datos.pacientes.length ? <div className="tabla-responsive"><table>
-        <thead><tr><th>Paciente</th><th>DNI</th><th>Estado</th><th>Acciones</th></tr></thead>
-        <tbody>{consulta.datos.pacientes.map((paciente) => <tr key={paciente.id}>
-          <td><span className="dato-doble"><strong>{paciente.nombres} {paciente.apellidos}</strong><small>{paciente.codigo}</small></span></td>
-          <td>{paciente.dni}</td><td><Estado valor={paciente.activo ? 'Activo' : 'Inactivo'} /></td><td>{acciones(paciente)}</td></tr>)}</tbody>
-      </table></div> : <p className="atencion-aviso">{sesion.esAdministrador ? 'No hay pacientes que coincidan con la búsqueda.' : 'No tienes pacientes que coincidan. Puedes registrar uno o buscarlo por DNI para agendar su primera cita contigo.'}</p>)}
+      {consulta.datos && (consulta.datos.pacientes.length
+        ? <TablaAdaptable etiqueta="Pacientes encontrados" filas={consulta.datos.pacientes} columnas={columnas} />
+        : <p className="atencion-aviso">{sesion.esAdministrador ? 'No hay pacientes que coincidan con la búsqueda.' : 'No tienes pacientes que coincidan. Puedes registrar uno o buscarlo por DNI para agendar su primera cita contigo.'}</p>)}
       {consulta.datos && <div className="atencion-paginacion"><button className="boton boton--fantasma" disabled={pagina === 0} onClick={() => cambiarPagina(pagina - 1)}>Anterior</button>
         <span>Página {pagina + 1}</span><button className="boton boton--fantasma" disabled={(pagina + 1) * 30 >= consulta.datos.total} onClick={() => cambiarPagina(pagina + 1)}>Siguiente</button></div>}
     </section>

@@ -16,6 +16,7 @@
 @import './pages/faltas.css';
 @import './pages/feriados.css';
 @import './pages/cuenta.css';
+@import './pages/guia-inicio.css';
 @import './pages/atencion.css';
 @import './pages/agenda-citas.css';
 @import './pages/portal-paciente.css';
@@ -23,3 +24,4 @@
 @import './pages/no-encontrado.css';
 @import './pages/portada-responsive.css';
 @import './responsive.css';
+@import './components/tablas-adaptables.css';

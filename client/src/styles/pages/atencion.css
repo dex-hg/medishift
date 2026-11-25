@@ -26,7 +26,6 @@
 .atencion-paciente { padding: 1rem 0; color: var(--turquesa); }
 .atencion-version { margin: 1rem 0; padding: 1rem 0; border-bottom: 1px solid var(--borde); }
 .atencion-version summary { cursor: pointer; line-height: 1.6; }
-.tabla-citas { min-width: 44rem; }
 .tabla-citas td { vertical-align: top; }
 .estado--programada { color: var(--azul); background: rgb(56 189 248 / 10%); }
 .estado--atendida { color: var(--verde); background: rgb(74 222 128 / 10%); }
