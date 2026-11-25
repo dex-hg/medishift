@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ErrorSesion, cerrarSesion, iniciarSesion, obtenerSesion } from './sesion.js';
+import { ErrorSesion, cerrarSesion, finalizarTutorial, iniciarSesion, obtenerSesion } from './sesion.js';
 
 const datosValidos = Object.freeze({
   codigoInstitucion: ' CLINICA-SUR ', correo: ' PERSONA@INSTITUCION.PE ',
@@ -11,8 +11,28 @@ const cuenta = Object.freeze({
   idInstitucion: '532b3f90-eb0e-4f45-84cf-7cf3dc419ef7',
   codigoInstitucion: 'CLINICA-SUR', nombreInstitucion: 'Clínica Sur',
   correo: 'persona@institucion.pe', esAdministrador: true, esDoctor: false, idProfesional: null,
+  tutorialPendiente: false,
 });
 const respuesta = (estado, contenido) => ({ status: estado, json: async () => contenido });
+
+test('la sesión informa si la cuenta tiene la guía pendiente y admite respuestas anteriores', async () => {
+  for (const tutorialPendiente of [true, false, undefined]) {
+    const obtenida = await obtenerSesion({ ejecutarSolicitud: async () => respuesta(200, { ...cuenta, tutorialPendiente }) });
+    assert.equal(obtenida.tutorialPendiente, tutorialPendiente === true);
+  }
+});
+
+test('saltar o completar la guía guarda la preferencia de la cuenta de sesión', async () => {
+  const resultado = await finalizarTutorial({ ejecutarSolicitud: async (ruta, opciones) => {
+    assert.equal(ruta, '/api/sesion/tutorial');
+    assert.equal(opciones.method, 'PUT');
+    assert.equal(opciones.credentials, 'same-origin');
+    assert.equal(opciones.keepalive, true);
+    assert.equal(opciones.body, undefined);
+    return respuesta(204);
+  } });
+  assert.equal(resultado, undefined);
+});
 
 test('envía solo las tres credenciales normalizadas con cookie del mismo origen', async () => {
   let solicitud;

@@ -1,4 +1,5 @@
-import { AlertCircle, CheckCircle2, LoaderCircle, Trash2 } from 'lucide-react';
+import { AlertCircle, CheckCircle2, LoaderCircle } from 'lucide-react';
+import VentanaModal from './VentanaModal';
 
 export function AvisoCatalogo({ cargando = false, error = '', mensaje = '', reintentar }) {
   if (cargando) return <div className="sin-resultados" role="status">
@@ -12,17 +13,14 @@ export function AvisoCatalogo({ cargando = false, error = '', mensaje = '', rein
   </div>;
 }
 
-export function ConfirmacionEliminar({ descripcion, eliminando, confirmar, cancelar }) {
-  return <section className="seccion-formulario" aria-label="Confirmar eliminación">
-    <div className="seccion-formulario__titulo"><Trash2 size={19} aria-hidden="true" /><div>
-      <h2>Eliminar registro</h2>
-      <p>Se eliminará {descripcion}. Esta acción no se puede deshacer.</p>
-    </div></div>
-    <div className="acciones-tabla">
-      <button className="boton boton--fantasma" type="button" onClick={cancelar} disabled={eliminando}>Cancelar</button>
-      <button className="boton boton--primario" type="button" onClick={confirmar} disabled={eliminando}>
-        {eliminando ? 'Eliminando…' : 'Confirmar eliminación'}
-      </button>
-    </div>
-  </section>;
+export function ConfirmacionEliminar({ descripcion, eliminando, confirmar, cancelar, error }) {
+  return <VentanaModal titulo="Eliminar registro" descripcion={`Se eliminará ${descripcion}. Esta acción no se puede deshacer.`}
+    ocupado={eliminando} cerrar={cancelar} pie={<>
+    <button className="boton boton--fantasma" type="button" onClick={cancelar} disabled={eliminando}>Cancelar</button>
+    <button className="boton boton--peligro" type="button" onClick={confirmar} disabled={eliminando}>
+      {eliminando ? 'Eliminando…' : 'Confirmar eliminación'}
+    </button>
+  </>}>
+    {error && <div className="formulario-planificador"><p className="planificador-error" role="alert">{error}</p></div>}
+  </VentanaModal>;
 }

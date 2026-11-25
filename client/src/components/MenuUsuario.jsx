@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ChevronDown, LogOut, Settings, UserRound } from 'lucide-react';
+import { BookOpen, ChevronDown, LogOut, Settings, UserRound } from 'lucide-react';
 
-export default function MenuUsuario({ sesion, cuenta, cerrando, cerrarSesion, error }) {
+export default function MenuUsuario({ sesion, cuenta, cerrando, cerrarSesion, error, abrirGuia }) {
   const [abierto, cambiarAbierto] = useState(false);
   const contenedor = useRef(null);
   const disparador = useRef(null);
@@ -36,9 +36,14 @@ export default function MenuUsuario({ sesion, cuenta, cerrando, cerrarSesion, er
     </button>
     {abierto && <nav id="opciones-usuario" className="menu-usuario__opciones" aria-label="Opciones de usuario">
       <div className="menu-usuario__cabecera"><strong>{nombre}</strong><small>{sesion.correo}</small>
-        <span>{(cuenta?.esAdministrador ?? sesion.esAdministrador) ? 'Administrador' : 'Usuario'}</span></div>
+        <span>{sesion.esAdministrador ? 'Administrador' : sesion.esDoctor ? 'Médico' : 'Usuario'}</span></div>
       <Link to="/mi-perfil" onClick={() => cambiarAbierto(false)}><UserRound size={17} />Mi perfil</Link>
       <Link to="/configuraciones" onClick={() => cambiarAbierto(false)}><Settings size={17} />Configuraciones</Link>
+      <button type="button" onClick={() => {
+        disparador.current?.focus({ preventScroll: true });
+        cambiarAbierto(false);
+        abrirGuia();
+      }}><BookOpen size={17} aria-hidden="true" />Guía de inicio</button>
       <button className="menu-usuario__salir" type="button" disabled={cerrando} onClick={cerrarSesion}>
         <LogOut size={17} />{cerrando ? 'Cerrando sesión…' : 'Cerrar sesión'}</button>
       {error && <p className="menu-usuario__error" role="alert">{error}</p>}

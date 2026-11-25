@@ -1,0 +1,52 @@
+.guia-inicio {
+  padding: 20px 22px;
+}
+
+.guia-inicio h3 {
+  margin-bottom: 8px;
+  font-size: 1.02rem;
+}
+
+.guia-inicio p {
+  color: var(--texto-secundario);
+  font-size: .81rem;
+  line-height: 1.55;
+}
+
+.guia-inicio__opciones {
+  margin: 14px 0 0;
+  border: 1px solid var(--borde);
+  border-radius: 9px;
+  background: var(--fondo);
+}
+
+.guia-inicio__opciones > div {
+  padding: 9px 12px;
+}
+
+.guia-inicio__opciones > div + div {
+  border-top: 1px solid var(--borde);
+}
+
+.guia-inicio__opciones dt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: .84rem;
+  font-weight: 700;
+}
+
+.guia-inicio__opciones svg {
+  color: var(--turquesa);
+}
+
+.guia-inicio__opciones dd {
+  margin: 6px 0 0;
+  color: var(--texto-secundario);
+  font-size: .77rem;
+  line-height: 1.5;
+}
+
+@media (max-width: 550px) {
+  .guia-inicio { padding: 16px 17px; }
+}
