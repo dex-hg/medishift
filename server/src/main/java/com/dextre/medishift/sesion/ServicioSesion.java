@@ -71,4 +71,8 @@ public class ServicioSesion {
 		return repositorio.buscarSesion(idInstitucion, idCuenta);
 	}
 
+	public void finalizarTutorial(RespuestaSesion perfil) {
+		if (perfil.tutorialPendiente()) repositorio.finalizarTutorial(perfil.idInstitucion(), perfil.idCuenta());
+	}
+
 }

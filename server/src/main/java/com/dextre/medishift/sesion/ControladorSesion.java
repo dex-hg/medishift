@@ -11,6 +11,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -39,6 +40,16 @@ public class ControladorSesion {
 
 	@GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
 	public ResponseEntity<RespuestaSesion> consultar(HttpServletRequest solicitudHttp) {
+		return ResponseEntity.ok(perfilVigente(solicitudHttp));
+	}
+
+	@PutMapping("/tutorial")
+	public ResponseEntity<Void> finalizarTutorial(HttpServletRequest solicitudHttp) {
+		servicio.finalizarTutorial(perfilVigente(solicitudHttp));
+		return ResponseEntity.noContent().build();
+	}
+
+	private RespuestaSesion perfilVigente(HttpServletRequest solicitudHttp) {
 		HttpSession sesion = solicitudHttp.getSession(false);
 		if (sesion == null || SesionesHttp.identificarPortal(sesion) != null) {
 			throw new AccesoNoAutorizadoException();
@@ -47,10 +58,10 @@ public class ControladorSesion {
 			Object idCuenta = sesion.getAttribute(ATRIBUTO_ID_CUENTA);
 			Object idInstitucion = sesion.getAttribute(ATRIBUTO_ID_INSTITUCION);
 			if (idCuenta instanceof UUID cuenta && idInstitucion instanceof UUID institucion) {
-				return ResponseEntity.ok(servicio.consultar(institucion, cuenta).orElseThrow(() -> {
+				return servicio.consultar(institucion, cuenta).orElseThrow(() -> {
 					sesion.invalidate();
 					return new AccesoNoAutorizadoException();
-				}));
+				});
 			}
 			sesion.invalidate();
 		} catch (IllegalStateException excepcion) {

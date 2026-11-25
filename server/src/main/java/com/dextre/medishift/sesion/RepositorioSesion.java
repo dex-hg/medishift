@@ -28,7 +28,7 @@ public class RepositorioSesion {
 	public Optional<CuentaAutenticable> buscarCredenciales(String codigoInstitucion, String correo) {
 		return consultas.query("""
 				SELECT u.id_user_account, u.id_institution, i.code_institution,
-				       i.name_institution, u.email_user_account, u.password_hash_user_account,
+				       i.name_institution, u.email_user_account, u.password_hash_user_account, u.tutorial_pendiente,
 				       EXISTS (SELECT 1 FROM user_role ur JOIN role r ON r.id_role = ur.id_role
 				               WHERE ur.id_user_account = u.id_user_account
 				                 AND r.code_role = 'administrador') AS es_administrador,
@@ -51,7 +51,7 @@ public class RepositorioSesion {
 	public Optional<RespuestaSesion> buscarSesion(UUID idInstitucion, UUID idCuenta) {
 		return consultas.query("""
 				SELECT u.id_user_account, u.id_institution, i.code_institution,
-				       i.name_institution, u.email_user_account,
+				       i.name_institution, u.email_user_account, u.tutorial_pendiente,
 				       EXISTS (SELECT 1 FROM user_role ur JOIN role r ON r.id_role = ur.id_role
 				               WHERE ur.id_user_account = u.id_user_account
 				                 AND r.code_role = 'administrador') AS es_administrador,
@@ -69,12 +69,19 @@ public class RepositorioSesion {
 				.stream().findFirst();
 	}
 
+	public void finalizarTutorial(UUID institucion, UUID cuenta) {
+		consultas.update("""
+				UPDATE user_account SET tutorial_pendiente=false
+				WHERE id_institution=? AND id_user_account=? AND status_user_account='active' AND tutorial_pendiente
+				""", institucion, cuenta);
+	}
+
 	private RespuestaSesion leerPerfil(ResultSet fila) throws SQLException {
 		return new RespuestaSesion(fila.getObject("id_user_account", UUID.class),
 				fila.getObject("id_institution", UUID.class), fila.getString("code_institution"),
 				fila.getString("name_institution"),
 				fila.getString("email_user_account").toLowerCase(Locale.ROOT), fila.getBoolean("es_administrador"), fila.getObject("id_profesional", UUID.class) != null,
-				fila.getObject("id_profesional", UUID.class));
+				fila.getObject("id_profesional", UUID.class), fila.getBoolean("tutorial_pendiente"));
 	}
 
 }

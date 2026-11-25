@@ -79,8 +79,9 @@ def preparar_archivos(salida):
 
     with TemporaryDirectory(dir=salida) as ruta_temporal:
         temporal = Path(ruta_temporal)
-        for nombre, solo_verificar in (("instalar-esquema.sql", False), ("verificar-esquema.sql", True)):
-            sql = generar_sql(solo_verificar=solo_verificar, para_editor=True)
+        for accion in ("instalar", "actualizar", "verificar"):
+            nombre = accion + "-esquema.sql"
+            sql = generar_sql(solo_verificar=accion == "verificar", para_editor=True, actualizar=accion == "actualizar")
             archivo = temporal / nombre
             archivo.write_text(sql, encoding="utf-8", newline="\n")
             archivo.replace(salida / nombre)

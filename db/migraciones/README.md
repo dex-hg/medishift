@@ -26,4 +26,8 @@ V008 habilita las etiquetas y subáreas. Requiere V007. Desde la raíz, ejecuta 
 
 V009 exige que cada etiqueta pertenezca a una clínica. Traslada las asignaciones anteriores a las clínicas que las usaban y conserva los nombres históricos de los turnos. Si una clínica ya tiene una etiqueta con el mismo nombre, la copia recibe un sufijo numérico. Las antiguas definiciones globales sin vínculos salen del catálogo.
 
-Desde la raíz, ejecuta `python -B scripts/administrar_etiquetas_institucionales.py estado`, `ensayar` o `aplicar` para PostgreSQL local. `aplicar` restaura primero un respaldo en una base temporal, comprueba las filas y registra V009 con su SHA-256 en la transacción. Ejecuta V009 antes de iniciar el backend actualizado.
+Desde la raíz, ejecuta `python -B scripts/administrar_etiquetas_institucionales.py estado`, `ensayar` o `aplicar` para PostgreSQL local. `aplicar` restaura primero un respaldo en una base temporal, comprueba las filas y registra V009 con su SHA-256 en la transacción.
+
+V010 guarda el estado de la guía de inicio. Las cuentas existentes pueden abrirla desde el menú de usuario. Las cuentas nuevas la ven en su primer acceso y pueden saltarla.
+
+En PostgreSQL local, ejecuta `python -B scripts/administrar_tutorial_cuentas.py estado|ensayar|aplicar`. En una instalación de Supabase con V009, genera `docs/supabase/actualizar-esquema.sql` con `python -B scripts/preparar_sql_editor_supabase.py` y ejecútalo en SQL Editor. La actualización verifica el registro anterior y añade V010 en una sola transacción. Aplica V010 antes de desplegar o iniciar el backend que usa la guía.

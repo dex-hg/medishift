@@ -42,11 +42,11 @@ def leer_migraciones():
         version = nombre.group(1)
         exigir(int(version) == len(cambios) + 1, f"Secuencia de migraciones inválida en {ruta.name}.")
         cambios.append((version, ruta.name, leer_sql(ruta)))
-    exigir(len(cambios) >= 9, "La instalación requiere las migraciones desde V001 hasta V009.")
+    exigir(len(cambios) >= 10, "La instalación requiere las migraciones desde V001 hasta V010.")
     return cambios
 
 
-def generar_sql(solo_verificar=False, para_editor=False):
+def generar_sql(solo_verificar=False, para_editor=False, actualizar=False):
     base = leer_sql(BASE)
     # Ambos instaladores comparten la transacción y el esquema de extensiones.
     cuerpo_base, retiradas = re.subn(r"(?m)^(BEGIN;|COMMIT;|CREATE EXTENSION IF NOT EXISTS btree_gist;)$", "", base)
@@ -84,7 +84,32 @@ END;
 $registro$;
 """
     entrada = [leer_sql(SUPABASE / "preparar.sql")]
-    if solo_verificar:
+    if actualizar:
+        version, nombre, sql = next(cambio for cambio in cambios if cambio[0] == "010")
+        firma = f"({literal(version)}, {literal(nombre)}, {literal(hashlib.sha256(sql.encode('utf-8')).hexdigest())})"
+        entrada.append(f"""
+SET LOCAL ROLE medishift_propietario;
+SET LOCAL search_path TO medishift, pg_temp;
+DO $actualizar$
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM (VALUES {filas}) AS esperado(version, nombre, huella)
+        FULL JOIN medishift.schema_migration aplicado USING (version)
+        WHERE (aplicado.name IS DISTINCT FROM esperado.nombre
+            OR aplicado.checksum_sha256 IS DISTINCT FROM esperado.huella)
+          AND NOT (coalesce(esperado.version, '') = '010' AND aplicado.version IS NULL)
+    ) THEN
+        RAISE EXCEPTION 'La actualización V010 requiere el registro íntegro de la instalación anterior';
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM medishift.schema_migration WHERE version='010') THEN
+        {sql}
+        INSERT INTO medishift.schema_migration (version, name, checksum_sha256) VALUES {firma};
+    END IF;
+END;
+$actualizar$;
+""")
+    elif solo_verificar:
         entrada.insert(0, "SET TRANSACTION READ ONLY;")
     else:
         instalacion = [
@@ -126,7 +151,7 @@ def ejecutar(opciones):
     exigir(PATRON_PROYECTO.fullmatch(opciones.proyecto), "La referencia de proyecto de Supabase debe tener 20 caracteres.")
     certificado = opciones.ca.resolve(strict=True)
     exigir(certificado.is_file(), "Indica el archivo de certificado CA que descargaste de Supabase.")
-    sql = generar_sql(solo_verificar=opciones.accion == "verificar")
+    sql = generar_sql(solo_verificar=opciones.accion == "verificar", actualizar=opciones.accion == "actualizar")
 
     # Evita que libpq herede credenciales u opciones de otra base.
     entorno = {clave: valor for clave, valor in os.environ.items() if not clave.upper().startswith("PG")}
@@ -141,7 +166,7 @@ def ejecutar(opciones):
 
 def principal():
     argumentos = argparse.ArgumentParser(description=__doc__)
-    argumentos.add_argument("accion", choices=("instalar", "verificar"))
+    argumentos.add_argument("accion", choices=("instalar", "actualizar", "verificar"))
     argumentos.add_argument("--servidor", required=True, help="Host del Session pooler, sin puerto ni URL")
     argumentos.add_argument("--proyecto", required=True, help="Referencia del proyecto de MediShift")
     argumentos.add_argument("--ca", type=Path, required=True, help="Certificado CA del proyecto")

@@ -13,12 +13,17 @@ class PrepararSqlEditorSupabaseTests(unittest.TestCase):
         with TemporaryDirectory() as carpeta:
             salida = Path(carpeta)
             preparar_archivos(salida)
-            for nombre in ("instalar-esquema.sql", "verificar-esquema.sql"):
+            for nombre in ("instalar-esquema.sql", "actualizar-esquema.sql", "verificar-esquema.sql"):
                 sql = (salida / nombre).read_text(encoding="utf-8")
                 self.assertIn("\nBEGIN;", sql)
                 self.assertIn("\nCOMMIT;", sql)
                 self.assertNotRegex(sql, r"(?m)^\s*\\(?:set|if|endif|gset)\b")
                 self.assertNotIn("LOGIN PASSWORD", sql)
+            actualizacion = (salida / "actualizar-esquema.sql").read_text(encoding="utf-8")
+            self.assertIn("ADD COLUMN tutorial_pendiente boolean NOT NULL DEFAULT false;", actualizacion)
+            self.assertIn("ALTER COLUMN tutorial_pendiente SET DEFAULT true;", actualizacion)
+            self.assertIn("WHERE version='010'", actualizacion)
+            self.assertNotIn("CREATE TABLE institution", actualizacion)
 
             privado = salida / "privado.local"
 

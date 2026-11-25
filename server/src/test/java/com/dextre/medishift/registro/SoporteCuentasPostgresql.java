@@ -49,6 +49,7 @@ public abstract class SoporteCuentasPostgresql {
 					.replaceAll("(?m)^(BEGIN|COMMIT);\\s*$", "")
 					.replace("CREATE EXTENSION IF NOT EXISTS btree_gist;", "");
 			consultas.execute(base);
+			consultas.execute(Files.readString(Path.of("../db/migraciones/V010__tutorial_cuentas.sql")));
 			gestor = new DataSourceTransactionManager(fuentePrivada);
 			accesos = new RepositorioAccesoMensual(consultas);
 			registro = new ServicioRegistro(new RepositorioRegistro(consultas), accesos, codificador, gestor);
