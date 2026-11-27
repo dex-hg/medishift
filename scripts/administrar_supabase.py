@@ -15,6 +15,8 @@ BASE = RAIZ / "db/medishift_postgresql.sql"
 MIGRACIONES = RAIZ / "db/migraciones"
 SUPABASE = RAIZ / "db/supabase"
 PERMISOS = SUPABASE / "privilegios.sql"
+PERMISOS_GENERADOR = SUPABASE / "privilegios_generador.sql"
+VERSIONES_ACTUALIZABLES = ("010", "011", "supabase-002")
 PATRON_MIGRACION = re.compile(r"V([0-9]{3})__[a-z0-9_]+\.sql")
 PATRON_PROYECTO = re.compile(r"[a-z0-9]{20}")
 PATRON_POOLER = re.compile(r"[a-z0-9-]+\.pooler\.supabase\.com")
@@ -42,7 +44,7 @@ def leer_migraciones():
         version = nombre.group(1)
         exigir(int(version) == len(cambios) + 1, f"Secuencia de migraciones inválida en {ruta.name}.")
         cambios.append((version, ruta.name, leer_sql(ruta)))
-    exigir(len(cambios) >= 10, "La instalación requiere las migraciones desde V001 hasta V010.")
+    exigir(len(cambios) >= 11, "La instalación requiere las migraciones desde V001 hasta V011.")
     return cambios
 
 
@@ -53,12 +55,14 @@ def generar_sql(solo_verificar=False, para_editor=False, actualizar=False):
     exigir(retiradas == 3, "Cambió la estructura de la línea base. Revisa el instalador antes de continuar.")
     cambios = leer_migraciones()
     permisos = leer_sql(PERMISOS)
-    archivos = [("000", BASE.name, base), *cambios, ("supabase-001", PERMISOS.name, permisos)]
-    firmas = []
-    for version, nombre, sql in archivos:
-        huella = hashlib.sha256(sql.encode("utf-8")).hexdigest()
-        firmas.append(f"({literal(version)}, {literal(nombre)}, {literal(huella)})")
-    filas = ",\n".join(firmas)
+    permisos_generador = leer_sql(PERMISOS_GENERADOR)
+    archivos = [("000", BASE.name, base), *cambios, ("supabase-001", PERMISOS.name, permisos),
+                ("supabase-002", PERMISOS_GENERADOR.name, permisos_generador)]
+    firmas = {
+        version: f"({literal(version)}, {literal(nombre)}, {literal(hashlib.sha256(sql.encode('utf-8')).hexdigest())})"
+        for version, nombre, sql in archivos
+    }
+    filas = ",\n".join(firmas.values())
     sentencia_verificacion = f"""
 DO $instalacion$
 BEGIN
@@ -85,8 +89,12 @@ $registro$;
 """
     entrada = [leer_sql(SUPABASE / "preparar.sql")]
     if actualizar:
-        version, nombre, sql = next(cambio for cambio in cambios if cambio[0] == "010")
-        firma = f"({literal(version)}, {literal(nombre)}, {literal(hashlib.sha256(sql.encode('utf-8')).hexdigest())})"
+        permitidas = ", ".join(literal(version) for version in VERSIONES_ACTUALIZABLES)
+        actualizaciones = "\n".join(f"""
+    IF NOT EXISTS (SELECT 1 FROM medishift.schema_migration WHERE version={literal(version)}) THEN
+        {sql}
+        INSERT INTO medishift.schema_migration (version, name, checksum_sha256) VALUES {firmas[version]};
+    END IF;""" for version, _, sql in archivos if version in VERSIONES_ACTUALIZABLES)
         entrada.append(f"""
 SET LOCAL ROLE medishift_propietario;
 SET LOCAL search_path TO medishift, pg_temp;
@@ -97,15 +105,12 @@ BEGIN
         FULL JOIN medishift.schema_migration aplicado USING (version)
         WHERE (aplicado.name IS DISTINCT FROM esperado.nombre
             OR aplicado.checksum_sha256 IS DISTINCT FROM esperado.huella)
-          AND NOT (coalesce(esperado.version, '') = '010' AND aplicado.version IS NULL)
+          AND NOT (coalesce(esperado.version, '') IN ({permitidas}) AND aplicado.version IS NULL)
     ) THEN
-        RAISE EXCEPTION 'La actualización V010 requiere el registro íntegro de la instalación anterior';
+        RAISE EXCEPTION 'La actualización del generador requiere el registro íntegro de la instalación anterior';
     END IF;
 
-    IF NOT EXISTS (SELECT 1 FROM medishift.schema_migration WHERE version='010') THEN
-        {sql}
-        INSERT INTO medishift.schema_migration (version, name, checksum_sha256) VALUES {firma};
-    END IF;
+    {actualizaciones}
 END;
 $actualizar$;
 """)
@@ -119,6 +124,7 @@ $actualizar$;
             REGISTRO,
             f"INSERT INTO medishift.schema_migration (version, name, checksum_sha256) VALUES\n{filas};",
             permisos,
+            permisos_generador,
         ]
         if not para_editor:
             # Permite repetir la comprobación mediante psql sin volver a crear tablas.

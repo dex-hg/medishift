@@ -23,6 +23,12 @@ class PrepararSqlEditorSupabaseTests(unittest.TestCase):
             self.assertIn("ADD COLUMN tutorial_pendiente boolean NOT NULL DEFAULT false;", actualizacion)
             self.assertIn("ALTER COLUMN tutorial_pendiente SET DEFAULT true;", actualizacion)
             self.assertIn("WHERE version='010'", actualizacion)
+            self.assertIn("CREATE TABLE disponibilidad_generador", actualizacion)
+            self.assertIn("CREATE TABLE propuesta_generador", actualizacion)
+            self.assertIn("WHERE version='011'", actualizacion)
+            self.assertIn("WHERE version='supabase-002'", actualizacion)
+            self.assertLess(actualizacion.index("CREATE TABLE propuesta_generador"),
+                            actualizacion.index("GRANT SELECT, INSERT, UPDATE, DELETE ON propuesta_generador"))
             self.assertNotIn("CREATE TABLE institution", actualizacion)
 
             privado = salida / "privado.local"
