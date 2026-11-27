@@ -245,6 +245,18 @@ Las rutas de catálogos y programación semanal anterior requieren administrador
 
 Sobre una base existente con V004, ejecuta `python -B scripts/administrar_autoprogramacion.py aplicar` desde la raíz. V005 añade únicamente `institution_settings.medical_self_scheduling`, con valor inicial falso. El procedimiento respalda, restaura y ensaya una copia, comprueba las huellas de los datos anteriores y registra la migración. No ejecutes la línea base sobre datos existentes. El 3 de noviembre de 2026 quedó aplicada en PostgreSQL local, con los valores anteriores conservados.
 
+## Generador de horarios
+
+Para el piloto, prepara una base PostgreSQL local exclusiva con las migraciones hasta V011. Configura `MEDISHIFT_BD_URL`, `MEDISHIFT_BD_USUARIO` y `MEDISHIFT_BD_CLAVE` para esa base y establece `MEDISHIFT_GENERADOR_HABILITADO=true` antes de iniciar Spring. La opción está desactivada por defecto. [Migraciones y ensayo de V011](../db/migraciones/README.md)
+
+En **Horarios**, el administrador elige un área o subárea activa y un mes con fechas futuras. Desde **Completar turnos** puede crear el borrador, registrar la demanda por fecha y etiqueta, y cargar la disponibilidad confirmada de cada profesional. La disponibilidad se comparte dentro de la institución. El generador cruza la disponibilidad con los permisos aprobados, bloqueos, ocupaciones y topes diarios y semanales.
+
+**Simular horario** muestra la cobertura al lado de las asignaciones existentes. **Aplicar al borrador** se habilita con cobertura completa. El servidor comprueba de nuevo las reglas y registra el lote y su auditoría en una transacción. Una misma confirmación admite reintentos y una propuesta vence a los 15 minutos. La aprobación se realiza desde el calendario mensual.
+
+El recurso es `/api/planes-mensuales/{id}/generador`. `GET` devuelve los insumos y su revisión. `PUT` guarda las listas `demanda` y `disponibilidades`. `POST /simular` devuelve la vista previa y un identificador solo si hay una propuesta completa que aplicar. `POST /propuestas/{idPropuesta}/aplicar` guarda la propuesta. Las tres operaciones de escritura o simulación requieren `If-Match` con la revisión que devuelve el servidor.
+
+El piloto admite hasta 300 franjas por plan, 2000 disponibilidades en la institución por mes y 20 000 combinaciones elegibles por cálculo. CP-SAT dispone de un presupuesto de cinco segundos y el backend procesa un cálculo a la vez por instancia. La suite `ApiGeneradorHorariosPostgresqlTests` se activa con `-Dmedishift.prueba-planes-mensuales=true` en PostgreSQL de prueba.
+
 ## Exportación de citas
 
 En «Agenda de citas», el botón «Exportar citas» usa el mes visible y permite combinar filtros de área, consultorio y médico. El administrador exporta las citas de su institución y el doctor exporta las propias. El archivo Excel o PDF incluye fecha, horas, nombre del paciente, área, consultorio, médico y estado.
