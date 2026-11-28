@@ -86,29 +86,37 @@ public class ReglasCargaProgramacion {
 
 	public void validarCobertura(List<Turno> turnos, List<Requisito> requisitos) {
 		for (Requisito requisito : requisitos) {
-			TreeSet<Instant> limites = new TreeSet<>();
-			limites.add(requisito.inicio());
-			limites.add(requisito.fin());
-			for (Turno turno : turnos) {
-				if (turno.especialidad().equals(requisito.especialidad())
-						&& TiempoProgramacion.seSuperponen(turno.inicio(), turno.fin(), requisito.inicio(), requisito.fin())) {
-					limites.add(turno.inicio().isAfter(requisito.inicio()) ? turno.inicio() : requisito.inicio());
-					limites.add(turno.fin().isBefore(requisito.fin()) ? turno.fin() : requisito.fin());
-				}
-			}
-			List<Instant> tramos = new ArrayList<>(limites);
-			for (int indice = 0; indice + 1 < tramos.size(); indice++) {
-				Instant inicio = tramos.get(indice);
-				Instant fin = tramos.get(indice + 1);
-				long cantidad = turnos.stream().filter(turno -> turno.especialidad().equals(requisito.especialidad())
-						&& !turno.inicio().isAfter(inicio) && !turno.fin().isBefore(fin))
-						.map(Turno::profesional).distinct().count();
-				if (cantidad < requisito.cantidad()) {
-					throw CatalogoException.conflicto("cobertura", "El horario no cubre la cantidad requerida de profesionales"
-							+ " para una etiqueta durante todo su intervalo.");
-				}
+			if (!faltantesCobertura(turnos, requisito).isEmpty()) {
+				throw CatalogoException.conflicto("cobertura", "El horario no cubre la cantidad requerida de profesionales"
+						+ " para una etiqueta durante todo su intervalo.");
 			}
 		}
 	}
+
+	public static List<TramoFaltante> faltantesCobertura(List<Turno> turnos, Requisito requisito) {
+		TreeSet<Instant> limites = new TreeSet<>();
+		limites.add(requisito.inicio());
+		limites.add(requisito.fin());
+		List<Turno> aplicables = turnos.stream().filter(turno -> turno.especialidad().equals(requisito.especialidad())
+				&& TiempoProgramacion.seSuperponen(turno.inicio(), turno.fin(), requisito.inicio(), requisito.fin())).toList();
+		for (Turno turno : aplicables) {
+			limites.add(turno.inicio().isAfter(requisito.inicio()) ? turno.inicio() : requisito.inicio());
+			limites.add(turno.fin().isBefore(requisito.fin()) ? turno.fin() : requisito.fin());
+		}
+		List<Instant> tramos = new ArrayList<>(limites);
+		List<TramoFaltante> faltantes = new ArrayList<>();
+		for (int indice = 0; indice + 1 < tramos.size(); indice++) {
+			Instant inicio = tramos.get(indice);
+			Instant fin = tramos.get(indice + 1);
+			long cantidad = aplicables.stream().filter(turno -> !turno.inicio().isAfter(inicio) && !turno.fin().isBefore(fin))
+					.map(Turno::profesional).distinct().count();
+			if (cantidad < requisito.cantidad()) {
+				faltantes.add(new TramoFaltante(inicio, fin, requisito.cantidad() - (int) cantidad));
+			}
+		}
+		return faltantes;
+	}
+
+	public record TramoFaltante(Instant inicio, Instant fin, int cantidad) { }
 
 }

@@ -128,7 +128,8 @@ public class RepositorioPlanificador {
 	public List<Turno> vecinos(UUID institucion, Instant inicio, Instant fin, UUID excluir) {
 		return consultas.query(CONSULTA_TURNOS + """
 				 AND h.status_schedule IN ('draft','pending','approved') AND t.status_shift IN ('draft','pending','approved')
-				 AND t.start_at_shift < ? AND t.end_at_shift > ? AND t.id_shift <> ?
+				 AND t.start_at_shift < ? AND t.end_at_shift > ? AND t.id_shift IS DISTINCT FROM ?
+				 ORDER BY t.start_at_shift,t.id_shift
 				""", (fila, numero) -> leerTurno(fila).turno(), institucion, Timestamp.from(fin), Timestamp.from(inicio), excluir);
 	}
 

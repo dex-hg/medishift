@@ -19,7 +19,7 @@ export class ErrorPlanMensual extends Error {
 export const periodoValido = (valor) => typeof valor === 'string'
   && /^(?!0000)\d{4}-(?:0[1-9]|1[0-2])$/.test(valor);
 
-function finDelMes(periodo) {
+export function finDelMes(periodo) {
   const [anio, mes] = periodo.split('-').map(Number);
   const bisiesto = anio % 4 === 0 && (anio % 100 !== 0 || anio % 400 === 0);
   return `${periodo}-${mes === 2 ? (bisiesto ? 29 : 28) : [4, 6, 9, 11].includes(mes) ? 30 : 31}`;

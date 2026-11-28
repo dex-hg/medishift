@@ -4,7 +4,7 @@ import { validarFeriados } from '../utils/feriados.js';
 import { esPolitica } from './configuracion.js';
 import { idsEtiquetasValidos } from '../utils/validacionesCatalogos.js';
 
-class ErrorProgramacion extends Error {
+export class ErrorProgramacion extends Error {
   constructor(mensaje, { estado = 0, errores = {}, tipo = 'servicio' } = {}) {
     super(mensaje);
     this.name = 'ErrorProgramacion';
@@ -19,7 +19,7 @@ const esId = (valor) => typeof valor === 'string' && UUID.test(valor);
 const esTexto = (valor) => typeof valor === 'string' && Boolean(valor.trim());
 const camposError = ['idArea', 'idProfesional', 'idConsultorio', 'idEspecialidad', 'fecha', 'horaInicio',
   'horaFin', 'observacion', 'revision', 'codigo', 'nombre', 'ubicacion', 'periodo', 'falta', 'estado',
-  'idAreaPadre', 'idsEtiquetas', 'idEtiqueta'];
+  'idAreaPadre', 'idsEtiquetas', 'idEtiqueta', 'demanda', 'disponibilidades', 'insumos', 'propuesta', 'cobertura'];
 
 function respuestaInvalida() {
   throw new ErrorProgramacion('El servicio devolvió un horario mensual inválido. Recarga para volver a intentarlo.', { tipo: 'respuesta' });
@@ -68,7 +68,7 @@ function extraerTurno(valor) {
 
 function extraerCalendario(valor, periodo) {
   if (!esObjeto(valor) || !esTexto(valor.zonaHoraria) || !validarFeriados(valor.feriados, periodo)
-    || !esPolitica(valor.politica)) respuestaInvalida();
+    || !esPolitica(valor.politica) || (valor.generadorHabilitado !== undefined && typeof valor.generadorHabilitado !== 'boolean')) respuestaInvalida();
   try { new Intl.DateTimeFormat('es-PE', { timeZone: valor.zonaHoraria }); } catch { respuestaInvalida(); }
   const areas = lista(valor.areas, extraerArea);
   const planes = lista(valor.planes, (plan) => {
@@ -93,6 +93,7 @@ function extraerCalendario(valor, periodo) {
   if (!permisos.esAdministrador && turnos.some((turno) => turno.idProfesional !== permisos.idProfesional)) respuestaInvalida();
   if (turnos.some((turno) => !turno.fecha.startsWith(`${periodo}-`))) respuestaInvalida();
   return { permisos, ocupaciones, zonaHoraria: valor.zonaHoraria, politica: valor.politica, feriados: valor.feriados, areas, planes, turnos,
+    ...(valor.generadorHabilitado === undefined ? {} : { generadorHabilitado: valor.generadorHabilitado && permisos.esAdministrador }),
     especialidades: lista(valor.etiquetas ?? valor.especialidades, especialidad),
     consultorios: lista(valor.consultorios, (valor) => recurso(valor, true)),
     profesionales: lista(valor.profesionales, (valor) => recurso(valor)) };
@@ -109,7 +110,7 @@ function extraerArea(area) {
   return { ...resultado, idAreaPadre: area.idAreaPadre, revision: area.revision, etiquetas: lista(area.etiquetas, especialidad) };
 }
 
-async function solicitar(ruta, metodo, { datos, revision, senal, estadoEsperado, ejecutarSolicitud = globalThis.fetch, tiempoEspera = 15000 } = {}) {
+export async function solicitar(ruta, metodo, { datos, revision, senal, estadoEsperado, ejecutarSolicitud = globalThis.fetch, tiempoEspera = 15000 } = {}) {
   if (typeof ejecutarSolicitud !== 'function' || !Number.isFinite(tiempoEspera) || tiempoEspera <= 0
     || (senal !== undefined && !(senal instanceof AbortSignal))) throw new ErrorProgramacion('No se pudo iniciar la solicitud.');
   const controlador = new AbortController();

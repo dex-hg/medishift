@@ -24,7 +24,10 @@ public class RepositorioAprobacionMensual {
                 INSERT INTO historial_plan_mensual(id,id_institucion,id_plan,version,contenido,id_actor)
                 SELECT ?,?,?,h.version_schedule,jsonb_build_object('plan',to_jsonb(h),'turnos',coalesce((
                 SELECT jsonb_agg(to_jsonb(t) ORDER BY t.start_at_shift,t.id_shift) FROM shift t
-                WHERE t.id_institution=h.id_institution AND t.id_schedule=h.id_schedule),'[]'::jsonb)),?
+                WHERE t.id_institution=h.id_institution AND t.id_schedule=h.id_schedule),'[]'::jsonb),
+                'requisitos',coalesce((
+                SELECT jsonb_agg(to_jsonb(c) ORDER BY c.start_at_coverage_requirement,c.id_coverage_requirement)
+                FROM coverage_requirement c WHERE c.id_schedule=h.id_schedule),'[]'::jsonb)),?
                 FROM schedule h WHERE h.id_institution=? AND h.id_schedule=?
                 """, UUID.randomUUID(), institucion, plan, actor, institucion, plan);
         consultas.update("UPDATE schedule SET status_schedule='draft',version_schedule=version_schedule+1,id_approver_user_account=NULL,approved_at_schedule=NULL WHERE id_institution=? AND id_schedule=?", institucion, plan);

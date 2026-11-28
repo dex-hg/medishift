@@ -8,8 +8,10 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.UUID;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.dextre.medishift.acceso.ServicioAccesoMensual;
@@ -18,6 +20,7 @@ import com.dextre.medishift.catalogos.CatalogoException;
 import com.dextre.medishift.catalogos.DatosCatalogos.Etiqueta;
 import com.dextre.medishift.catalogos.RepositorioConsultorios;
 import com.dextre.medishift.catalogos.RepositorioEspecialidades;
+import com.dextre.medishift.programacion.DatosProgramacion.SolicitudTurno;
 import com.dextre.medishift.programacion.DatosProgramacion.Turno;
 import com.dextre.medishift.programacion.ReglasCargaProgramacion;
 import com.dextre.medishift.programacion.RepositorioProgramacion;
@@ -52,6 +55,7 @@ public class ServicioPlanificador {
 	private final RepositorioEspecialidades exclusiones;
 	private final ReglasCargaProgramacion carga;
 	private final ServicioFeriados feriados;
+	private final boolean generadorHabilitado;
 	private final com.dextre.medishift.atencion.RepositorioProteccionCitas citas;
 
 	public ServicioPlanificador(ServicioAccesoMensual acceso, RepositorioPlanesMensuales planes,
@@ -59,7 +63,8 @@ public class ServicioPlanificador {
 			RepositorioProgramacion horarios, RepositorioRecursosProgramacion recursos,
 			RepositorioRestriccionesProgramacion restricciones, RepositorioEspecialidades exclusiones,
 			ReglasCargaProgramacion carga, ServicioFeriados feriados,
-			com.dextre.medishift.atencion.RepositorioProteccionCitas citas) {
+			com.dextre.medishift.atencion.RepositorioProteccionCitas citas,
+			@Value("${medishift.generador.habilitado:false}") boolean generadorHabilitado) {
 		this.acceso = acceso;
 		this.planes = planes;
 		this.calendario = calendario;
@@ -72,6 +77,7 @@ public class ServicioPlanificador {
 		this.carga = carga;
 		this.feriados = feriados;
 		this.citas = citas;
+		this.generadorHabilitado = generadorHabilitado;
 	}
 
 	@Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
@@ -91,7 +97,8 @@ public class ServicioPlanificador {
 				exclusiones.listarEtiquetas(institucion).stream().filter(Etiqueta::activa).toList(),
 				feriados.consultar(institucion, zona.getId(), periodo),
 				carga.politica(institucion), permisos, calendario.ocupaciones(institucion,
-						periodo.inicio().atStartOfDay(zona).toInstant(), periodo.inicio().plusMonths(1).atStartOfDay(zona).toInstant()));
+						periodo.inicio().atStartOfDay(zona).toInstant(), periodo.inicio().plusMonths(1).atStartOfDay(zona).toInstant()),
+				generadorHabilitado && permisos.esAdministrador());
 	}
 
 	@Transactional
@@ -174,12 +181,40 @@ public class ServicioPlanificador {
 		prepararTurno(institucion, actor, solicitud.turno().idProfesional());
 		ZoneId zona = horarios.zona(institucion);
 		PlanMensual plan = borrador(institucion, actor, solicitud.idArea(), solicitud.turno().fecha());
-		Turno nuevo = construir(UUID.randomUUID(), plan.id(), solicitud, zona);
-		validar(institucion, solicitud.idArea(), nuevo, zona);
+		UUID idTurno = insertarTurno(institucion, actor, plan, solicitud.turno(), zona);
+		return vista(calendario.buscarTurno(institucion, idTurno), zona);
+	}
+
+	/** El lote comparte transacción con el registro de aplicación de la propuesta. */
+	@Transactional(propagation = Propagation.MANDATORY)
+	public int aplicarTurnosGenerados(UUID institucion, UUID actor, UUID idPlan, List<SolicitudTurno> propuestas) {
+		preparar(institucion, actor, true);
+		PlanMensual plan = planes.buscarPlan(institucion, idPlan);
+		if (!generadorHabilitado || !"Borrador".equals(plan.estado()) || propuestas.isEmpty()) {
+			throw CatalogoException.conflicto("propuesta", "Se requiere una propuesta vigente para un mes en borrador.");
+		}
+		ZoneId zona = horarios.zona(institucion);
+		PeriodoMensual periodo = PeriodoMensual.analizar(plan.periodo());
+		for (SolicitudTurno solicitud : propuestas) {
+			if (!periodo.contiene(solicitud.fecha())) {
+				throw CatalogoException.conflicto("fecha", "Una asignación quedó fuera del periodo del borrador.");
+			}
+			insertarTurno(institucion, actor, plan, solicitud, zona);
+		}
+		var turnos = calendario.turnos(institucion, periodo).stream().map(RegistroTurno::turno)
+				.filter(turno -> turno.horario().equals(idPlan)).toList();
+		carga.validarCobertura(turnos, horarios.requisitos(idPlan));
+		return propuestas.size();
+	}
+
+	private UUID insertarTurno(UUID institucion, UUID actor, PlanMensual plan, SolicitudTurno solicitud, ZoneId zona) {
+		var asignacion = new SolicitudAsignacion(plan.idUnidad(), solicitud);
+		Turno nuevo = construir(UUID.randomUUID(), plan.id(), asignacion, zona);
+		validar(institucion, plan.idUnidad(), nuevo, zona);
 		calendario.insertar(institucion, nuevo);
 		calendario.auditar(institucion, actor, nuevo.id(), false, "create", null,
 				calendario.captura(institucion, nuevo.id(), false));
-		return vista(calendario.buscarTurno(institucion, nuevo.id()), zona);
+		return nuevo.id();
 	}
 
 	@Transactional

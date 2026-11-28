@@ -64,5 +64,18 @@ BEGIN
             AND reloptions @> ARRAY['security_invoker=true']) THEN
         RAISE EXCEPTION 'Revisa los permisos de la auditoría, el registro de migraciones, el portal y la vista';
     END IF;
+    IF NOT has_table_privilege(cuenta, 'medishift.coverage_requirement', 'DELETE')
+        OR NOT has_table_privilege(cuenta, 'medishift.disponibilidad_generador', 'SELECT')
+        OR NOT has_table_privilege(cuenta, 'medishift.disponibilidad_generador', 'INSERT')
+        OR NOT has_table_privilege(cuenta, 'medishift.disponibilidad_generador', 'DELETE')
+        OR has_table_privilege(cuenta, 'medishift.disponibilidad_generador', 'UPDATE')
+        OR NOT has_table_privilege(cuenta, 'medishift.propuesta_generador', 'SELECT')
+        OR NOT has_table_privilege(cuenta, 'medishift.propuesta_generador', 'INSERT')
+        OR NOT has_table_privilege(cuenta, 'medishift.propuesta_generador', 'UPDATE')
+        OR NOT has_table_privilege(cuenta, 'medishift.propuesta_generador', 'DELETE')
+        OR (SELECT count(*) FROM pg_policy WHERE polname='acceso_backend' AND polrelid IN
+            ('medishift.disponibilidad_generador'::regclass, 'medishift.propuesta_generador'::regclass)) <> 2 THEN
+        RAISE EXCEPTION 'Revisa los permisos del generador de horarios';
+    END IF;
 END;
 $verificacion$;

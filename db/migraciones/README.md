@@ -31,3 +31,7 @@ Desde la raíz, ejecuta `python -B scripts/administrar_etiquetas_institucionales
 V010 guarda el estado de la guía de inicio. Las cuentas existentes pueden abrirla desde el menú de usuario. Las cuentas nuevas la ven en su primer acceso y pueden saltarla.
 
 En PostgreSQL local, ejecuta `python -B scripts/administrar_tutorial_cuentas.py estado|ensayar|aplicar`. En una instalación de Supabase con V009, genera `docs/supabase/actualizar-esquema.sql` con `python -B scripts/preparar_sql_editor_supabase.py` y ejecútalo en SQL Editor. La actualización verifica el registro anterior y añade V010 en una sola transacción. Aplica V010 antes de desplegar o iniciar el backend que usa la guía.
+
+V011 agrega las disponibilidades explícitas y el registro transaccional de propuestas. La demanda mensual se guarda en `coverage_requirement`. Para ensayar y aplicar en PostgreSQL local, usa `python -B scripts/administrar_generador_horarios.py estado|ensayar|aplicar` con la base de prueba en `MEDISHIFT_BD_URL`. El ensayo restaura un respaldo temporal, verifica las filas originales y comprueba las claves compuestas por institución. Una instalación local vacía puede aplicar V011 después de las migraciones anteriores.
+
+El archivo de actualización generado para Supabase incorpora V011 y sus privilegios desde instalaciones V009 o V010 que pasan la verificación del registro. El rol JDBC recibe los permisos de las operaciones del generador en el esquema privado. El generador sigue desactivado hasta configurar `MEDISHIFT_GENERADOR_HABILITADO=true` en el backend de prueba.
