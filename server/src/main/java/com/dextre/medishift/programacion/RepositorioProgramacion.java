@@ -233,6 +233,19 @@ public class RepositorioProgramacion {
 				fila.getInt("required_count_coverage_requirement"), fila.getString("note_coverage_requirement")), horario);
 	}
 
+	public List<Requisito> requisitosMensuales(UUID institucion, UUID horario) {
+		return consultas.query("""
+				SELECT c.*, (to_jsonb(c)->>'id_room')::uuid AS consultorio_cobertura
+				FROM coverage_requirement c JOIN schedule h USING (id_schedule)
+				WHERE h.id_institution=? AND c.id_schedule=? AND h.period_type_schedule='monthly'
+				ORDER BY c.start_at_coverage_requirement,c.end_at_coverage_requirement,c.id_coverage_requirement
+				""", (fila, numero) -> new Requisito(fila.getObject("id_specialty", UUID.class),
+				fila.getTimestamp("start_at_coverage_requirement").toInstant(),
+				fila.getTimestamp("end_at_coverage_requirement").toInstant(),
+				fila.getInt("required_count_coverage_requirement"), fila.getString("note_coverage_requirement"),
+				fila.getObject("consultorio_cobertura", UUID.class)), institucion, horario);
+	}
+
 	private Horario leerHorario(ResultSet fila) throws SQLException {
 		Timestamp aprobado = fila.getTimestamp("approved_at_schedule");
 		return new Horario(fila.getObject("id_schedule", UUID.class), fila.getObject("id_institution", UUID.class),

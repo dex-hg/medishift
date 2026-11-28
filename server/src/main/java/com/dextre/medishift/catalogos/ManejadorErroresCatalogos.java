@@ -28,7 +28,8 @@ import com.dextre.medishift.sesion.AccesoNoAutorizadoException;
 		com.dextre.medishift.atencion.ControladorCitas.class,
 		com.dextre.medishift.portalpaciente.ControladorPortalPaciente.class,
 		com.dextre.medishift.programacion.mensual.ControladorAprobacionMensual.class,
-		com.dextre.medishift.programacion.mensual.generador.ControladorGeneradorHorarios.class })
+		com.dextre.medishift.programacion.mensual.generador.ControladorGeneradorHorarios.class,
+		com.dextre.medishift.programacion.mensual.generador.ControladorGeneracionArea.class })
 public class ManejadorErroresCatalogos {
 
 	public record RespuestaError(String mensaje, Map<String, String> errores) {

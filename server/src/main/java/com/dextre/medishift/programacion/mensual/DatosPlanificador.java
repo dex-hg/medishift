@@ -43,7 +43,7 @@ public final class DatosPlanificador {
 			List<Etiqueta> etiquetas, CalendarioFeriados feriados,
 			com.dextre.medishift.cuenta.DatosConfiguracion.Politica politica,
 			com.dextre.medishift.acceso.ServicioAccesoMensual.PermisosProgramacion permisos,
-			List<OcupacionConsultorio> ocupaciones, boolean generadorHabilitado) {
+			List<OcupacionConsultorio> ocupaciones, boolean generadorHabilitado, boolean generadorAreaHabilitado) {
 		@JsonProperty("especialidades") public List<EspecialidadRecurso> especialidades() {
 			return etiquetas.stream().map(etiqueta -> new EspecialidadRecurso(etiqueta.id(), etiqueta.nombre())).toList();
 		}
