@@ -88,6 +88,7 @@ public class ServicioPlanificador {
 		ZoneId zona = horarios.zona(institucion);
 		List<Area> areas = unidades.listar(institucion);
 		List<PlanMensual> cabeceras = areas.stream().flatMap(area -> planes.planes(institucion, area.id(), periodo).stream()).toList();
+		boolean puedeGenerar = generadorHabilitado && permisos.esAdministrador();
 		return new CalendarioMensual(zona.getId(), areas, calendario.consultorios(institucion),
 				recursos.profesionales(institucion).stream()
 						.filter(persona -> permisos.esAdministrador() || persona.id().equals(permisos.idProfesional())).toList(), cabeceras,
@@ -98,7 +99,7 @@ public class ServicioPlanificador {
 				feriados.consultar(institucion, zona.getId(), periodo),
 				carga.politica(institucion), permisos, calendario.ocupaciones(institucion,
 						periodo.inicio().atStartOfDay(zona).toInstant(), periodo.inicio().plusMonths(1).atStartOfDay(zona).toInstant()),
-				generadorHabilitado && permisos.esAdministrador());
+				puedeGenerar, puedeGenerar && calendario.generadorAreaDisponible());
 	}
 
 	@Transactional
@@ -203,7 +204,7 @@ public class ServicioPlanificador {
 		}
 		var turnos = calendario.turnos(institucion, periodo).stream().map(RegistroTurno::turno)
 				.filter(turno -> turno.horario().equals(idPlan)).toList();
-		carga.validarCobertura(turnos, horarios.requisitos(idPlan));
+		carga.validarCobertura(turnos, horarios.requisitosMensuales(institucion, idPlan));
 		return propuestas.size();
 	}
 
@@ -320,7 +321,7 @@ public class ServicioPlanificador {
 		for (var registro : registros) {
 			if (registro.turno().fin().isAfter(ahora)) validarAsignacion(institucion, plan.idUnidad(), registro.turno(), zona);
 		}
-		carga.validarCobertura(registros.stream().map(RegistroTurno::turno).toList(), horarios.requisitos(plan.id()));
+		carga.validarCobertura(registros.stream().map(RegistroTurno::turno).toList(), horarios.requisitosMensuales(institucion, plan.id()));
 	}
 
 	private void validar(UUID institucion, UUID area, Turno turno, ZoneId zona) {

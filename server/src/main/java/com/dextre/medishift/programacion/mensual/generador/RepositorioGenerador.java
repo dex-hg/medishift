@@ -48,7 +48,7 @@ public class RepositorioGenerador {
 				SELECT c.id_coverage_requirement, c.id_specialty, c.start_at_coverage_requirement,
 				       c.end_at_coverage_requirement, c.required_count_coverage_requirement, c.note_coverage_requirement
 				FROM coverage_requirement c JOIN schedule s USING (id_schedule)
-				WHERE s.id_institution=? AND s.id_schedule=?
+				WHERE s.id_institution=? AND s.id_schedule=? AND to_jsonb(c)->>'id_room' IS NULL
 				ORDER BY c.start_at_coverage_requirement, c.end_at_coverage_requirement, c.id_specialty
 				""", (fila, numero) -> new RequisitoGuardado(fila.getObject(1, UUID.class),
 				new Requisito(fila.getObject(2, UUID.class), fila.getTimestamp(3).toInstant(),
@@ -122,10 +122,14 @@ public class RepositorioGenerador {
 				fila.getTimestamp(3).toInstant());
 	}
 
-	void guardarPropuesta(UUID institucion, UUID actor, UUID plan, PropuestaGuardada propuesta, Instant ahora) {
+	void retirarPropuestasVencidas(UUID institucion, Instant ahora) {
 		consultas.update("""
 				DELETE FROM propuesta_generador WHERE id_institution=? AND cantidad_aplicada IS NULL AND vence_en<=?
 				""", institucion, Timestamp.from(ahora));
+	}
+
+	void guardarPropuesta(UUID institucion, UUID actor, UUID plan, PropuestaGuardada propuesta, Instant ahora) {
+		retirarPropuestasVencidas(institucion, ahora);
 		consultas.update("""
 				INSERT INTO propuesta_generador (id_propuesta,id_institution,id_schedule,id_user_account,
 					huella,creada_en,vence_en,asignaciones) VALUES (?,?,?,?,?,?,?,?::jsonb)

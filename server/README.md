@@ -247,7 +247,15 @@ Sobre una base existente con V004, ejecuta `python -B scripts/administrar_autopr
 
 ## Generador de horarios
 
-Para el piloto, prepara una base PostgreSQL local exclusiva con las migraciones hasta V011. Configura `MEDISHIFT_BD_URL`, `MEDISHIFT_BD_USUARIO` y `MEDISHIFT_BD_CLAVE` para esa base y establece `MEDISHIFT_GENERADOR_HABILITADO=true` antes de iniciar Spring. La opción está desactivada por defecto. [Migraciones y ensayo de V011](../db/migraciones/README.md)
+Para el piloto por área, prepara una base PostgreSQL local exclusiva con las migraciones hasta V012. Configura `MEDISHIFT_BD_URL`, `MEDISHIFT_BD_USUARIO` y `MEDISHIFT_BD_CLAVE` para esa base y establece `MEDISHIFT_GENERADOR_HABILITADO=true` antes de iniciar Spring. La opción está desactivada por defecto. [Migraciones y ensayo de V012](../db/migraciones/README.md)
+
+### Flujo por área en V012
+
+**Horarios → Generar horario del área** abre la semana tipo y las excepciones por fecha. El administrador confirma los médicos de cada bloque. El cálculo incluye los consultorios activos del área y de sus subáreas activas, respeta las ocupaciones de toda la institución y maximiza la cobertura. Cuando dos soluciones cubren el mismo tiempo, da prioridad a los consultorios con menor cobertura. El resultado registra turnos válidos y requisitos pendientes en borrador. Cada requisito se comprueba en su consultorio al aprobar el plan.
+
+El recurso `/api/planificador/areas/{idArea}/generador` consulta el contexto con `GET?periodo=AAAA-MM`. `POST /simular` recibe el mes y el patrón. `POST /propuestas/{id}/aplicar` usa la revisión de la propuesta con `If-Match`. El mes admite hasta 1500 franjas requeridas en el área y 20 000 combinaciones elegibles por cálculo. La suite `ApiGeneracionAreaPostgresqlTests` se activa con `-Dmedishift.prueba-planes-mensuales=true` en PostgreSQL de prueba.
+
+### Flujo por plan en V011
 
 En **Horarios**, el administrador elige un área o subárea activa y un mes con fechas futuras. Desde **Completar turnos** puede crear el borrador, registrar la demanda por fecha y etiqueta, y cargar la disponibilidad confirmada de cada profesional. La disponibilidad se comparte dentro de la institución. El generador cruza la disponibilidad con los permisos aprobados, bloqueos, ocupaciones y topes diarios y semanales.
 

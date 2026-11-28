@@ -16,7 +16,7 @@ MIGRACIONES = RAIZ / "db/migraciones"
 SUPABASE = RAIZ / "db/supabase"
 PERMISOS = SUPABASE / "privilegios.sql"
 PERMISOS_GENERADOR = SUPABASE / "privilegios_generador.sql"
-VERSIONES_ACTUALIZABLES = ("010", "011", "supabase-002")
+VERSIONES_ACTUALIZABLES = ("010", "011", "012", "supabase-002")
 PATRON_MIGRACION = re.compile(r"V([0-9]{3})__[a-z0-9_]+\.sql")
 PATRON_PROYECTO = re.compile(r"[a-z0-9]{20}")
 PATRON_POOLER = re.compile(r"[a-z0-9-]+\.pooler\.supabase\.com")
@@ -44,7 +44,7 @@ def leer_migraciones():
         version = nombre.group(1)
         exigir(int(version) == len(cambios) + 1, f"Secuencia de migraciones inválida en {ruta.name}.")
         cambios.append((version, ruta.name, leer_sql(ruta)))
-    exigir(len(cambios) >= 11, "La instalación requiere las migraciones desde V001 hasta V011.")
+    exigir(len(cambios) >= 12, "La instalación requiere las migraciones desde V001 hasta V012.")
     return cambios
 
 

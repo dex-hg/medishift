@@ -51,9 +51,14 @@ public final class DatosProgramacion {
 	public record Recursos(String zonaHoraria, List<ProfesionalRecurso> profesionales,
 			List<ConsultorioRecurso> consultorios) { }
 
-	public record Requisito(UUID especialidad, Instant inicio, Instant fin, int cantidad, String observacion) {
+	public record Requisito(UUID especialidad, Instant inicio, Instant fin, int cantidad, String observacion,
+			UUID consultorio) {
+		public Requisito(UUID especialidad, Instant inicio, Instant fin, int cantidad, String observacion) {
+			this(especialidad, inicio, fin, cantidad, observacion, null);
+		}
+
 		public Requisito(UUID especialidad, Instant inicio, Instant fin, int cantidad) {
-			this(especialidad, inicio, fin, cantidad, "");
+			this(especialidad, inicio, fin, cantidad, "", null);
 		}
 	}
 

@@ -98,6 +98,7 @@ public class ReglasCargaProgramacion {
 		limites.add(requisito.inicio());
 		limites.add(requisito.fin());
 		List<Turno> aplicables = turnos.stream().filter(turno -> turno.especialidad().equals(requisito.especialidad())
+				&& (requisito.consultorio() == null || requisito.consultorio().equals(turno.consultorio()))
 				&& TiempoProgramacion.seSuperponen(turno.inicio(), turno.fin(), requisito.inicio(), requisito.fin())).toList();
 		for (Turno turno : aplicables) {
 			limites.add(turno.inicio().isAfter(requisito.inicio()) ? turno.inicio() : requisito.inicio());

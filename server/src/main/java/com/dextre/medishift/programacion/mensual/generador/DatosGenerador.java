@@ -6,6 +6,8 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import com.dextre.medishift.cuenta.DatosConfiguracion.Politica;
@@ -34,18 +36,25 @@ public final class DatosGenerador {
 
 	record Ventana(UUID recurso, Instant inicio, Instant fin) { }
 
-	record Instantanea(PlanMensual plan, ZoneId zona, List<Requisito> demanda, List<Ventana> disponibilidad,
-			List<ProfesionalRecurso> profesionales, List<ConsultorioArea> consultorios,
-			List<Turno> turnos, List<Ventana> ausencias, List<Ventana> bloqueos, Politica politica,
-			String revisionInsumos, String revision) { }
+	record Instantanea(LocalDate fechaInicio, LocalDate fechaFin, Set<UUID> planesFijos, ZoneId zona,
+			List<Requisito> demanda, List<Ventana> disponibilidad, List<ProfesionalRecurso> profesionales,
+			List<ConsultorioArea> consultorios, List<Turno> turnos, List<Ventana> ausencias, List<Ventana> bloqueos,
+			Politica politica, String revisionInsumos, String revision, Map<Requisito, Set<UUID>> medicosPorFranja) {
+		Instantanea(PlanMensual plan, ZoneId zona, List<Requisito> demanda, List<Ventana> disponibilidad,
+				List<ProfesionalRecurso> profesionales, List<ConsultorioArea> consultorios, List<Turno> turnos,
+				List<Ventana> ausencias, List<Ventana> bloqueos, Politica politica, String revisionInsumos, String revision) {
+			this(plan.fechaInicio(), plan.fechaFin(), Set.of(plan.id()), zona, demanda, disponibilidad, profesionales,
+					consultorios, turnos, ausencias, bloqueos, politica, revisionInsumos, revision, Map.of());
+		}
+	}
 
 	public record Faltante(UUID idEtiqueta, LocalDate fecha, LocalTime horaInicio, LocalTime horaFin,
-			int cantidad, String motivo) { }
+			int cantidad, String motivo, UUID idConsultorio) { }
 
 	public enum EstadoSimulacion { SIN_DEMANDA, CUBIERTO, COMPLETO, INCOMPLETO, LIMITE }
 
 	record ResultadoMotor(EstadoSimulacion estado, List<SolicitudTurno> asignaciones, List<Faltante> faltantes,
-			Long minutosFaltantes, long duracionMs) { }
+			Long minutosFaltantes, long duracionMs, boolean calculoLimitado) { }
 
 	public record Simulacion(UUID id, String revision, Instant venceEn, EstadoSimulacion estado,
 			List<SolicitudTurno> asignaciones, List<Faltante> faltantes, Long minutosFaltantes, long duracionMs) { }

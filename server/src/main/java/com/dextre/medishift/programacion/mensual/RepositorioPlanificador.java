@@ -54,6 +54,14 @@ public class RepositorioPlanificador {
 		}
 	}
 
+	public boolean generadorAreaDisponible() {
+		return Boolean.TRUE.equals(consultas.queryForObject("""
+				SELECT count(*)=2 FROM information_schema.columns WHERE table_schema=current_schema()
+				    AND ((table_name='coverage_requirement' AND column_name='id_room')
+				      OR (table_name='propuesta_generador' AND column_name='patron'))
+				""", Boolean.class));
+	}
+
 	public List<ConsultorioArea> consultorios(UUID institucion) {
 		Map<UUID, Vinculo> areas = consultas.query("""
 				SELECT r.id_room,r.id_planning_unit,u.id_specialty FROM room r LEFT JOIN planning_unit u
@@ -133,12 +141,41 @@ public class RepositorioPlanificador {
 				""", (fila, numero) -> leerTurno(fila).turno(), institucion, Timestamp.from(fin), Timestamp.from(inicio), excluir);
 	}
 
+	private static final String INSERTAR_TURNO = """
+			INSERT INTO shift (id_shift,id_institution,id_schedule,id_professional,id_room,id_specialty,
+			start_at_shift,end_at_shift,status_shift,note_shift) VALUES (?,?,?,?,?,?,?,?,'draft',?)
+			""";
+
 	public void insertar(UUID institucion, Turno turno) {
-		consultas.update("""
-				INSERT INTO shift (id_shift,id_institution,id_schedule,id_professional,id_room,id_specialty,
-				start_at_shift,end_at_shift,status_shift,note_shift) VALUES (?,?,?,?,?,?,?,?,'draft',?)
-				""", turno.id(), institucion, turno.horario(), turno.profesional(), turno.consultorio(), turno.especialidad(),
-				Timestamp.from(turno.inicio()), Timestamp.from(turno.fin()), turno.observacion());
+		consultas.update(INSERTAR_TURNO, turno.id(), institucion, turno.horario(), turno.profesional(),
+				turno.consultorio(), turno.especialidad(), Timestamp.from(turno.inicio()), Timestamp.from(turno.fin()),
+				turno.observacion());
+	}
+
+	public void insertarLote(UUID institucion, UUID actor, List<Turno> turnos) {
+		if (turnos.isEmpty()) return;
+		consultas.batchUpdate(INSERTAR_TURNO, turnos, 100, (sentencia, turno) -> {
+			sentencia.setObject(1, turno.id());
+			sentencia.setObject(2, institucion);
+			sentencia.setObject(3, turno.horario());
+			sentencia.setObject(4, turno.profesional());
+			sentencia.setObject(5, turno.consultorio());
+			sentencia.setObject(6, turno.especialidad());
+			sentencia.setTimestamp(7, Timestamp.from(turno.inicio()));
+			sentencia.setTimestamp(8, Timestamp.from(turno.fin()));
+			sentencia.setString(9, turno.observacion());
+		});
+		consultas.batchUpdate("""
+				INSERT INTO audit_event (id_audit_event,id_institution,id_actor_user_account,entity_name_audit_event,
+					entity_id_audit_event,action_audit_event,after_audit_event)
+				SELECT ?,t.id_institution,?,'shift',t.id_shift,'create',to_jsonb(t)
+				FROM shift t WHERE t.id_institution=? AND t.id_shift=?
+				""", turnos, 100, (sentencia, turno) -> {
+					sentencia.setObject(1, UUID.randomUUID());
+					sentencia.setObject(2, actor);
+					sentencia.setObject(3, institucion);
+					sentencia.setObject(4, turno.id());
+				});
 	}
 
 	public void actualizar(UUID institucion, Turno turno) {
