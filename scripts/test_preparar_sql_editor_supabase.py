@@ -27,6 +27,9 @@ class PrepararSqlEditorSupabaseTests(unittest.TestCase):
             self.assertIn("CREATE TABLE propuesta_generador", actualizacion)
             self.assertIn("WHERE version='011'", actualizacion)
             self.assertIn("WHERE version='supabase-002'", actualizacion)
+            self.assertIn("WHERE version='012'", actualizacion)
+            self.assertIn("coverage_requirement_consultorio_no_overlap", actualizacion)
+            self.assertIn("propuesta_generador_alcance", actualizacion)
             self.assertLess(actualizacion.index("CREATE TABLE propuesta_generador"),
                             actualizacion.index("GRANT SELECT, INSERT, UPDATE, DELETE ON propuesta_generador"))
             self.assertNotIn("CREATE TABLE institution", actualizacion)
