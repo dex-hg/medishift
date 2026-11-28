@@ -19,7 +19,8 @@ const esId = (valor) => typeof valor === 'string' && UUID.test(valor);
 const esTexto = (valor) => typeof valor === 'string' && Boolean(valor.trim());
 const camposError = ['idArea', 'idProfesional', 'idConsultorio', 'idEspecialidad', 'fecha', 'horaInicio',
   'horaFin', 'observacion', 'revision', 'codigo', 'nombre', 'ubicacion', 'periodo', 'falta', 'estado',
-  'idAreaPadre', 'idsEtiquetas', 'idEtiqueta', 'demanda', 'disponibilidades', 'insumos', 'propuesta', 'cobertura'];
+  'idAreaPadre', 'idsEtiquetas', 'idEtiqueta', 'demanda', 'disponibilidades', 'insumos', 'propuesta', 'cobertura',
+  'semana', 'horario', 'consultorios', 'especialidad', 'medicos', 'excepciones'];
 
 function respuestaInvalida() {
   throw new ErrorProgramacion('El servicio devolvió un horario mensual inválido. Recarga para volver a intentarlo.', { tipo: 'respuesta' });
@@ -68,7 +69,8 @@ function extraerTurno(valor) {
 
 function extraerCalendario(valor, periodo) {
   if (!esObjeto(valor) || !esTexto(valor.zonaHoraria) || !validarFeriados(valor.feriados, periodo)
-    || !esPolitica(valor.politica) || (valor.generadorHabilitado !== undefined && typeof valor.generadorHabilitado !== 'boolean')) respuestaInvalida();
+    || !esPolitica(valor.politica) || (valor.generadorHabilitado !== undefined && typeof valor.generadorHabilitado !== 'boolean')
+    || (valor.generadorAreaHabilitado !== undefined && typeof valor.generadorAreaHabilitado !== 'boolean')) respuestaInvalida();
   try { new Intl.DateTimeFormat('es-PE', { timeZone: valor.zonaHoraria }); } catch { respuestaInvalida(); }
   const areas = lista(valor.areas, extraerArea);
   const planes = lista(valor.planes, (plan) => {
@@ -94,6 +96,7 @@ function extraerCalendario(valor, periodo) {
   if (turnos.some((turno) => !turno.fecha.startsWith(`${periodo}-`))) respuestaInvalida();
   return { permisos, ocupaciones, zonaHoraria: valor.zonaHoraria, politica: valor.politica, feriados: valor.feriados, areas, planes, turnos,
     ...(valor.generadorHabilitado === undefined ? {} : { generadorHabilitado: valor.generadorHabilitado && permisos.esAdministrador }),
+    ...(valor.generadorAreaHabilitado === undefined ? {} : { generadorAreaHabilitado: valor.generadorAreaHabilitado && permisos.esAdministrador }),
     especialidades: lista(valor.etiquetas ?? valor.especialidades, especialidad),
     consultorios: lista(valor.consultorios, (valor) => recurso(valor, true)),
     profesionales: lista(valor.profesionales, (valor) => recurso(valor)) };

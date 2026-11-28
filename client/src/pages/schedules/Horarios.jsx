@@ -15,6 +15,7 @@ import DialogoAreaConsultorio from './DialogoAreaConsultorio';
 import DialogoReporteMensual from './DialogoReporteMensual';
 import ControlAprobacionMensual from './ControlAprobacionMensual';
 import DialogoGeneradorHorarios from './DialogoGeneradorHorarios';
+import ControlGeneracionArea from './ControlGeneracionArea';
 
 export default function Horarios() {
   const { sesion } = useOutletContext();
@@ -51,8 +52,10 @@ export default function Horarios() {
     : datos?.permisos.idProfesional || '';
   const turnosVisibles = datos?.turnos.filter((turno) => idConsultorio ? turno.idConsultorio === idConsultorio : turno.idArea === area?.id) || [];
   const hoy = fechaActual(datos?.zonaHoraria);
-  const generadorDisponible = datos?.generadorHabilitado && esAdministrador && area?.estado === 'Activo'
-    && (!plan || plan.estado === 'Borrador') && periodo >= hoy.slice(0, 7);
+  const generadorAreaActivo = datos?.generadorAreaHabilitado && esAdministrador && area?.estado === 'Activo';
+  const mesGenerable = periodo >= hoy.slice(0, 7);
+  const generadorDisponible = datos?.generadorHabilitado && !generadorAreaActivo && esAdministrador && area?.estado === 'Activo'
+    && (!plan || plan.estado === 'Borrador') && mesGenerable;
 
   useEffect(() => {
     if (!datos) return;
@@ -71,7 +74,7 @@ export default function Horarios() {
     if (datos && esAdministrador && profesionalElegido && !idProfesional) elegirProfesional('');
   }, [datos, esAdministrador, profesionalElegido, idProfesional]);
 
-  const cambiarMes = (valor) => { if (!ocupado && valor) { setEditor(null); consulta.cambiarPeriodo(valor); } };
+  const cambiarMes = (valor) => { if (!ocupado && valor) { setEditor(null); mostrarGenerador(false); consulta.cambiarPeriodo(valor); } };
   const abrir = (fecha, turno, profesional) => {
     if (ocupado || !area) return;
     consulta.limpiarError();
@@ -113,6 +116,8 @@ export default function Horarios() {
     <EncabezadoPagina ruta={[{ etiqueta: 'Horarios' }]} titulo={esAdministrador ? "Horarios mensuales" : "Mis horarios"}
       descripcion={esAdministrador ? "Organiza a tus profesionales por área, consultorio y día. Todo el mes en un solo calendario." : "Elige fecha, horas y un consultorio compatible para organizar tus turnos."}
       acciones={sesion.esAdministrador && <>
+        {generadorAreaActivo && mesGenerable && <button className="boton boton--primario" type="button" disabled={ocupado || Boolean(consulta.errorCarga)}
+          onClick={() => mostrarGenerador(true)}><CalendarPlus size={17} aria-hidden="true" /> Generar horario del área</button>}
         {generadorDisponible && <button className="boton boton--primario" type="button" disabled={ocupado || Boolean(consulta.errorCarga)}
           onClick={() => mostrarGenerador(true)}><CalendarPlus size={17} aria-hidden="true" /> Completar turnos</button>}
         <button className="boton boton--secundario" type="button" disabled={ocupado || !datos || Boolean(consulta.errorCarga) || datos?.feriados.estado !== 'Disponible'}
@@ -134,6 +139,9 @@ export default function Horarios() {
       </div>
     </div><button className="boton boton--fantasma" type="button" disabled={ocupado} onClick={consulta.recargar}><RefreshCw size={15} /> Actualizar</button></div>
     {datos && <ControlAprobacionMensual plan={plan} area={area} datos={datos} consulta={consulta} />}
+    {generadorAreaActivo && !consulta.errorCarga && <ControlGeneracionArea key={area.id + periodo}
+      area={area} periodo={periodo} hoy={hoy} datos={datos} abierto={generadorAbierto && mesGenerable}
+      cerrar={() => mostrarGenerador(false)} recargarMes={consulta.recargar} />}
     {generadorAbierto && generadorDisponible && <DialogoGeneradorHorarios key={area.id + periodo}
       area={area} periodo={periodo} plan={plan} datos={datos} hoy={hoy} cerrar={() => mostrarGenerador(false)} alCambiar={consulta.recargar} />}
     {cargando && <p className="planificador-aviso" role="status">Cargando el mes y sus consultorios…</p>}
