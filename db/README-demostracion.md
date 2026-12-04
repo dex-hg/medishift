@@ -9,19 +9,19 @@ Esta carga crea dos clínicas ficticias con datos para mostrar Horarios, Profesi
 | DEMO-MEDISHIFT-PE · Clínica Los Sauces       | America/Lima   | admin.pe@medishift.example.test | doctor.pe@medishift.example.test |
 | DEMO-MEDISHIFT-CO · Centro Médico La Alameda | America/Bogota | admin.co@medishift.example.test | doctor.co@medishift.example.test |
 
-Con PostgreSQL iniciado y las migraciones V001 a V008 aplicadas, ejecuta el siguiente comando desde la raíz del repositorio.
+Prepara PostgreSQL según la [guía de base de datos](README.md) y ejecuta el siguiente comando desde la raíz del repositorio.
 
 ```powershell
 python -B scripts/cargar_demostracion_clinica.py
 ```
 
-El comando se conecta al PostgreSQL local de `server/.env`, o al indicado mediante las variables de entorno de MediShift, y utiliza `psql`. Si acabas de instalar MediShift, prepara primero el esquema y las migraciones siguiendo la [guía de instalación](migraciones/README.md). El comando imprime los meses creados y la ruta del archivo local de accesos. Para la base local predeterminada, las contraseñas nuevas están en `server/accesos-demostracion.local`, excluido de Git. Cada cuenta recibe una contraseña propia de esa instalación.
+El comando se conecta al PostgreSQL local de `server/.env`, o al indicado mediante las variables de entorno de MediShift, y utiliza `psql`. El comando imprime los meses creados y la ruta del archivo local de accesos. Para la base local predeterminada, las contraseñas nuevas están en `server/accesos-demostracion.local`, excluido de Git. Cada cuenta recibe una contraseña propia de esa instalación.
 
 Cada clínica tiene **8 áreas principales, 1 subárea, 16 consultorios, 32 médicos y 240 pacientes ficticios**. Los turnos cubren días de atención a futuro y los tres meses completos siguientes. Las áreas atienden de lunes a viernes. Medicina general y Pediatría abren también algunos sábados. La agenda reserva citas en parte de los turnos aprobados y conserva espacios disponibles. Hay faltas registradas para mostrar su efecto en la asistencia.
 
 En Horarios, abre **Cirugía plástica ambulatoria › Evaluación preoperatoria**. La subárea acepta Dermatología y Cirugía plástica. **PRE-01 · Evaluación clínica** admite ambas etiquetas. **PRE-02 · Evaluación quirúrgica** admite Cirugía plástica. La médica de demostración y otro profesional tienen las dos etiquetas. En el último mes, los planes de Dermatología, Cirugía plástica ambulatoria y Evaluación preoperatoria están en borrador para practicar el movimiento de turnos entre ellos.
 
-Para la carga local de noviembre de 2026, usa **diciembre de 2026** para mostrar la agenda de citas y **febrero de 2027** para mover turnos entre borradores. La médica puede consultar sus citas y editar sus turnos futuros en borrador con su propia cuenta.
+Abre el primer mes completo posterior a la carga para recorrer la agenda de citas. Para practicar el movimiento de turnos entre borradores, abre el último mes generado. La médica puede consultar sus citas y editar sus turnos futuros en borrador con su propia cuenta.
 
 | Portal del paciente | DNI ficticio | Fecha de nacimiento |
 | ------------------- | ------------ | ------------------- |

@@ -1,74 +1,40 @@
 # Cliente de MediShift
 
-Interfaz React y Vite. Utiliza arquitectura por capas: páginas y componentes para presentación, hooks para coordinación, servicios para operaciones y acceso a API, y utilidades para validaciones locales.
+Interfaz web en React, React Router y Vite. El cliente consume la API de Spring Boot y utiliza cookies de sesión.
 
-## Ejecutar
+## Desarrollo local
 
-Desde `client`, con las dependencias instaladas:
+Desde `client`, con Node.js 24 y pnpm 12, ejecuta los comandos siguientes.
 
-```powershell
-node node_modules/vite/bin/vite.js
+```sh
+pnpm install --frozen-lockfile
+pnpm dev
 ```
 
-El backend debe estar activo por separado. Consulta su [configuración](../server/README.md). Vite redirige `/api` a Spring Boot; las solicitudes utilizan la cookie de sesión y no guardan contraseñas en el navegador.
+Abre [127.0.0.1:5173](http://127.0.0.1:5173). Vite está configurado con puerto fijo y envía `/api` al backend local en `localhost:8080`. Si una petición devuelve `ECONNREFUSED`, comprueba que Spring Boot esté activo. [Configuración del backend](../server/README.md)
 
-Si faltan dependencias, instálalas con el gestor y el archivo de bloqueo del proyecto antes de ejecutar Vite.
+## Estructura
 
-## Verificar
+Las vistas de [src/pages](src/pages) y los componentes de [src/components](src/components) presentan la interfaz. Los [hooks](src/hooks) coordinan formularios, carga y errores. Los [servicios](src/services) encapsulan las peticiones HTTP y las [utilidades](src/utils) reúnen validaciones y cálculos. Por ejemplo, el panel pasa de `Inicio.jsx` a `useResumenInicio.js` y después a `resumenInicio.js`. El backend comprueba permisos y valida la programación al guardar.
 
-```powershell
-node --test src/services/*.test.js src/utils/*.test.js src/reportes/*.test.js
-node node_modules/vite/bin/vite.js build
+## Rutas y reportes
+
+| Ruta | Uso |
+| --- | --- |
+| `/horarios` | Calendario mensual por área, subárea y consultorio. Permite editar turnos en borrador, consultar feriados y exportar horarios. Los permisos habilitan la aprobación, la generación por área y la autoprogramación médica según la configuración. |
+| `/faltas` | Registro de asistencia por turno. Una falta conserva el turno y descuenta sus horas computables. |
+| `/profesionales`, `/consultorios`, `/etiquetas` | Catálogos de la clínica y selección de recursos compatibles al programar. |
+| `/pacientes`, `/citas` | Fichas y agenda mensual, con intervalos disponibles, reprogramación y exportación filtrada. |
+| `/acceso-paciente`, `/mis-citas` | Acceso con DNI y fecha de nacimiento y consulta de citas del mes. |
+
+Los [módulos de reportes](src/reportes) generan PDF y Excel en el navegador con los datos de la API. Los reportes de horarios incluyen asistencia y el abono institucional por feriados según su alcance. La descarga del calendario del paciente se ofrece en PDF.
+
+## Pruebas y compilación
+
+```sh
+pnpm test
+pnpm build
+node --test src/reportes/reportesMensuales.test.js
 ```
 
-Las pruebas actuales verifican servicios y validaciones con transporte inyectado. No incluyen una suite de componentes ni demuestran por sí solas el flujo de navegador contra PostgreSQL.
-
-## Una sección para los horarios
-
-`/horarios` abre el calendario mensual por área, subárea y consultorio. El administrador puede crear, editar y eliminar turnos en borrador y aprobar los planes. El doctor consulta sus propios turnos. Puede programarlos si la clínica habilita la autoprogramación médica. `/planes-mensuales` redirige al calendario.
-
-## Reportes del calendario mensual
-
-En `/horarios`, **Exportar horario** permite elegir el consultorio visible, todo el mes o un profesional. La ficha individual reúne todos sus consultorios y áreas del mes, con nombre, colegiatura como texto, días, franjas, horas y totales. PDF incluye una matriz mensual o un calendario y el detalle completo; Excel incluye la matriz individual y una tabla de turnos con fechas y horas numéricas, filtros y fórmulas para los totales de cada hoja. Son capturas del calendario consultado, no libros de planificación que se sincronicen entre hojas ni con el sistema al editarlos.
-
-Los reportes identifican la institución, el mes, los estados, la zona horaria y el momento de exportación. No incluyen turnos cancelados o sustituidos ni convierten un borrador en una aprobación. Para incorporar cambios de otros usuarios, actualizar el calendario antes de abrir el reporte. Los datos proceden de `/api/planificador`, protegido por sesión, institución y permiso administrativo; no se crea una API pública para exportar.
-
-En navegadores de escritorio con `showSaveFilePicker` y contexto seguro (HTTPS o localhost), **Guardar PDF/Excel como…** abre el selector de nombre y carpeta antes de generar el archivo. Cancelarlo no dispara una descarga alternativa. La casilla **Usar la descarga del navegador** ofrece una alternativa explícita. En otros navegadores se utiliza la descarga habitual y se indica cómo activar la pregunta de destino en su configuración. Ninguna página web puede imponer una carpeta mediante una ruta escrita manualmente.
-
-Las librerías de PDF y Excel se cargan al exportar. Vite las preoptimiza para que su primera utilización en desarrollo no recargue el calendario. `core-js` no requiere ejecutar su script informativo de instalación.
-
-## Asistencia y faltas
-
-El administrador abre `/faltas` desde el menú o desde la tarjeta del panel, que permite buscar directamente un especialista. Puede filtrar el calendario mensual por nombre o apellido, día, área, consultorio y estado de asistencia. Se admiten faltas pasadas, actuales y futuras. Cada turno cuenta como asistencia por defecto; una falta afecta únicamente al turno seleccionado, aunque el profesional tenga otros turnos el mismo día. «Restablecer asistencia» corrige la marca y devuelve sus horas al total.
-
-El calendario conserva los turnos con falta y los identifica con «Falta · 0 h». El banco de profesionales y los reportes descuentan esas horas. La matriz individual marca `F`; el detalle de PDF y Excel conserva la asistencia de cada turno. Excel utiliza una fórmula condicional para mantener las faltas en cero al recalcular. La vista previa muestra horas computables y faltas. Estos cálculos no eliminan ni reprograman los turnos reservados. Para mover o eliminar un turno futuro con falta, se debe restablecer primero su asistencia.
-
-La pantalla bloquea envíos simultáneos, conserva los filtros al recargar, informa fallos de carga y escritura y actualiza los datos ante conflictos de revisión. La consulta semanal anterior sigue siendo independiente.
-
-## Feriados nacionales
-
-El calendario identifica los feriados nacionales con color, etiqueta y nombre, según el país asociado a la zona horaria de la institución. Perú, Colombia, Chile, Bolivia, México y Argentina tienen calendarios independientes. Las fechas se conservan como días civiles; no se desplazan por UTC ni se deduce el país por el desfase horario.
-
-Cada feriado acredita 6 horas a los especialistas que tengan al menos un turno vigente en ese mes, incluso en fines de semana y aunque no tengan turno el día feriado. El abono se cuenta una sola vez por persona y fecha, reemplaza las horas de sus turnos de ese día y se conserva cuando alguno tiene una falta. Los turnos y sus faltas siguen visibles. Los especialistas sin turnos mensuales no reciben el abono.
-
-El banco de profesionales y los reportes individual y general incluyen el abono institucional. El reporte por consultorio lo muestra aparte como informativo y no lo suma al consultorio. PDF identifica los turnos en feriado con `H` y añade el detalle de abonos; Excel incluye la hoja «Abonos por feriado», fórmulas condicionales y el total institucional por separado.
-
-Los feriados se consultan en el backend y se conserva una copia local por país y año. La primera carga intenta actualizarlos; el botón «Actualizar feriados» permite reintentar. Si no hay datos verificados, los totales individuales quedan pendientes y no se exportan como definitivos. Una copia válida anterior se conserva si falla el proveedor. Los nombres se muestran como los entrega la API gratuita, actualmente en inglés.
-
-Para cargar datos ficticios en otra computadora, consulta `db/README-demostracion.md` y ejecuta `db/datos_demostracion.sql` sobre una base con V001-V003 instaladas.
-
-## Asignación directa y selección de recursos
-
-La sección **Especialidades** permite crear y buscar el catálogo de la institución. Los formularios de profesionales, consultorios y áreas usan un selector y permiten crear una especialidad sin perder los demás campos. Los nombres duplicados se rechazan después de normalizar espacios, Unicode y mayúsculas.
-
-Cada área mensual debe tener una especialidad autorizada. Sus consultorios solo admiten profesionales que tengan esa especialidad, incluso cuando el consultorio físico sea de uso general. El banco de profesionales desactiva las opciones incompatibles y el formulario limita las combinaciones disponibles; el servidor vuelve a comprobarlas al guardar.
-
-Las áreas anteriores quedan **sin especialidad configurada** para que el administrador la elija mediante el botón de configuración de cada carpeta. Mientras esté pendiente, conservan sus turnos y reportes, pero no permiten nuevas asignaciones ni nuevos consultorios. Si hay turnos futuros o consultorios de otra especialidad, se deben corregir antes de configurar o cambiar el área. No se deduce la especialidad a partir del nombre de la carpeta.
-
-El encargado asigna fecha y horas directamente, sin un formulario previo de disponibilidad. El módulo de disponibilidades y sus rutas se retiraron. El formulario de turnos solicita profesional, especialidad y consultorio compatible, en ese orden. Una especialidad única se selecciona automáticamente; con varias, se requiere elección explícita. Los mensajes indican si faltan recursos activos y permiten revisar sus catálogos. El consultorio continúa siendo una selección explícita y obligatoria.
-
-Los turnos mensuales actuales conservan las validaciones de especialidad, consultorio, cruces y carga aplicadas por el backend. Las políticas configurables, los turnos nocturnos y la aprobación mensual requieren incrementos posteriores.
-
-## Ejemplo de separación
-
-El panel operativo sigue `Inicio.jsx -> useResumenInicio.js -> resumenInicio.js -> servicios API`. La vista presenta datos; el hook controla estados, cancelación y reintento; el servicio carga profesionales, consultorios y la semana actual en tres consultas paralelas. El backend calcula la semana en la zona institucional. Las reglas definitivas de acceso y programación siguen aplicándose en el servidor.
+`pnpm test` usa el ejecutor de Node.js y cubre servicios, utilidades y reportes. Para revisar una suite de forma aislada, pasa su ruta a `node --test`, como en el ejemplo. `pnpm build` genera los archivos estáticos en `dist/`.
